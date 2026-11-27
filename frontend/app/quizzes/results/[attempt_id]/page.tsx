@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { apiRequest } from "@/lib/api";
 
@@ -28,6 +28,15 @@ interface AttemptDetail {
   }[];
 }
 
+const TOPIC_REVISION_LESSON: Record<string, string> = {
+  "quantum-foundations": "classical-bits-vs-qubits",
+  "superposition-measurement": "quantum-superposition",
+  "quantum-gates-circuits": "single-qubit-gates",
+  "entanglement-protocols": "bell-states",
+  "interference-oracles": "quantum-interference",
+  "advanced-algorithms-apps": "grovers-algorithm",
+};
+
 export default function QuizResultsPage() {
   const params = useParams<{ attempt_id: string }>();
   const [detail, setDetail] = useState<AttemptDetail | null>(null);
@@ -41,10 +50,12 @@ export default function QuizResultsPage() {
       .finally(() => setLoading(false));
   }, [params?.attempt_id]);
 
+  const revisionSlug = detail ? TOPIC_REVISION_LESSON[detail.attempt.topic_slug] || "intro-to-quantum-computing" : "";
+
   return (
     <AppShell
       title={detail ? `${detail.attempt.topic_title} — Results` : "Quiz Results"}
-      subtitle="Detailed question-by-question answer explanations"
+      subtitle="Detailed feedback, score breakdown, and recommended revision"
       actions={
         detail ? (
           <Link
@@ -70,11 +81,19 @@ export default function QuizResultsPage() {
               <div className="mt-1 font-mono text-3xl font-extrabold text-sky-500">
                 {detail.attempt.percentage}% ({detail.attempt.score}/{detail.attempt.total_questions})
               </div>
-              <p className="mt-1 text-xs text-slate-500">
-                Your topic mastery and personalized recommendations have been updated.
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                {detail.attempt.percentage >= 80
+                  ? "Strong grasp! Your topic mastery and dashboard achievements have been updated."
+                  : "Great practice! Review the explanations below and revisit the interactive lesson."}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/learning/${revisionSlug}`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-400"
+              >
+                <BookOpen className="h-3.5 w-3.5" /> Review Topic Lesson
+              </Link>
               <Link
                 href="/dashboard"
                 className="rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold dark:border-navy-700"
@@ -129,7 +148,7 @@ export default function QuizResultsPage() {
                 </div>
 
                 <p className="mt-3 rounded-xl bg-white/80 p-3 text-xs text-slate-700 dark:bg-navy-900/90 dark:text-slate-200">
-                  <strong>Explanation:</strong> {a.explanation}
+                  <strong>Why:</strong> {a.explanation}
                 </p>
               </div>
             ))}

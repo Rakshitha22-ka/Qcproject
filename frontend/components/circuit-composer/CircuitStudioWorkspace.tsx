@@ -22,12 +22,16 @@ import {
   FolderOpen,
   Maximize2,
   Minimize2,
+  Pause,
   Play,
   Plus,
   Redo2,
   RotateCcw,
   Save,
+  SkipBack,
+  SkipForward,
   Sparkles,
+  StepForward,
   Trash2,
   Undo2,
   Upload,
@@ -49,6 +53,8 @@ import {
   GateType,
   SavedCircuitRecord,
   SimulationResponse,
+  StepTraceItem,
+  StepTraceResponse,
 } from "@/types/quantum";
 
 const SHOT_PRESETS = [100, 512, 1024, 2048, 4096, 8192];
@@ -116,6 +122,14 @@ export function CircuitStudioWorkspace({
   const [simulation, setSimulation] = useState<SimulationResponse | null>(null);
   const [simLoading, setSimLoading] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  // Step-through execution animation state
+  const [stepMode, setStepMode] = useState(false);
+  const [stepTrace, setStepTrace] = useState<StepTraceItem[]>([]);
+  const [stepLoading, setStepLoading] = useState(false);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [isPlayingSteps, setIsPlayingSteps] = useState(false);
+  const [playSpeed, setPlaySpeed] = useState<0.5 | 1 | 2>(1);
 
   // Panels & Modals
   const [leftCollapsed, setLeftCollapsed] = useState(false);
@@ -246,6 +260,58 @@ export function CircuitStudioWorkspace({
     }, 320);
     return () => clearTimeout(timer);
   }, [circuit, shots, autoSim, runSimulation]);
+
+  // Reset stale step-through animation when circuit changes
+  useEffect(() => {
+    setIsPlayingSteps(false);
+    setStepMode(false);
+    setStepTrace([]);
+    setStepIndex(0);
+  }, [circuit]);
+
+  // Step-through playback timer
+  useEffect(() => {
+    if (!stepMode || !isPlayingSteps || stepTrace.length === 0) return;
+    if (stepIndex >= stepTrace.length - 1) {
+      setIsPlayingSteps(false);
+      return;
+    }
+    const delayMs = playSpeed === 2 ? 650 : playSpeed === 0.5 ? 2200 : 1200;
+    const timer = setTimeout(() => {
+      setStepIndex((idx) => Math.min(stepTrace.length - 1, idx + 1));
+    }, delayMs);
+    return () => clearTimeout(timer);
+  }, [stepMode, isPlayingSteps, stepIndex, stepTrace.length, playSpeed]);
+
+  const handleToggleStepMode = useCallback(async () => {
+    if (stepMode) {
+      setIsPlayingSteps(false);
+      setStepMode(false);
+      return;
+    }
+    setStepLoading(true);
+    try {
+      if (!simulation) {
+        void runSimulation(circuit, false);
+      }
+      const res = await apiRequest<StepTraceResponse>("/quantum/step-trace", {
+        method: "POST",
+        body: JSON.stringify(circuit),
+      });
+      if (!res.valid || !res.steps.length) {
+        setStatusMessage(res.errors[0] || "Unable to compute step-by-step trace for this circuit.");
+        return;
+      }
+      setStepTrace(res.steps);
+      setStepIndex(0);
+      setStepMode(true);
+      setIsPlayingSteps(res.steps.length > 1);
+    } catch (err) {
+      setStatusMessage((err as Error).message || "Step-through trace failed.");
+    } finally {
+      setStepLoading(false);
+    }
+  }, [stepMode, simulation, runSimulation, circuit]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -794,6 +860,20 @@ export function CircuitStudioWorkspace({
 
           <button
             type="button"
+            onClick={handleToggleStepMode}
+            disabled={stepLoading}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+              stepMode
+                ? "border-cyan-500 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-navy-700 dark:bg-navy-850 dark:text-slate-200 dark:hover:bg-navy-800"
+            }`}
+          >
+            <StepForward className="h-3.5 w-3.5" />
+            {stepLoading ? "Tracing..." : stepMode ? "Exit Step View" : "Step-Through"}
+          </button>
+
+          <button
+            type="button"
             onClick={() => runSimulation(circuit, Boolean(user))}
             disabled={simLoading}
             className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-1.5 text-xs font-bold text-white shadow hover:bg-sky-500 disabled:opacity-60"
@@ -843,6 +923,111 @@ export function CircuitStudioWorkspace({
         </div>
       )}
 
+      {stepMode && stepTrace[stepIndex] && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-500/30 bg-cyan-50/90 px-4 py-2.5 text-xs dark:border-cyan-500/20 dark:bg-cyan-950/30">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setIsPlayingSteps(false);
+                setStepIndex(0);
+              }}
+              title="Restart trace"
+              className="rounded-lg border border-cyan-500/30 bg-white p-1.5 text-cyan-700 hover:bg-cyan-50 dark:bg-navy-900 dark:text-cyan-300"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsPlayingSteps(false);
+                setStepIndex((i) => Math.max(0, i - 1));
+              }}
+              disabled={stepIndex <= 0}
+              title="Previous step"
+              className="rounded-lg border border-cyan-500/30 bg-white p-1.5 text-cyan-700 hover:bg-cyan-50 disabled:opacity-40 dark:bg-navy-900 dark:text-cyan-300"
+            >
+              <SkipBack className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (stepIndex >= stepTrace.length - 1) {
+                  setStepIndex(0);
+                  setIsPlayingSteps(true);
+                } else {
+                  setIsPlayingSteps((p) => !p);
+                }
+              }}
+              className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-2.5 py-1.5 font-semibold text-white hover:bg-cyan-500"
+            >
+              {isPlayingSteps ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
+              {isPlayingSteps ? "Pause" : "Play"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsPlayingSteps(false);
+                setStepIndex((i) => Math.min(stepTrace.length - 1, i + 1));
+              }}
+              disabled={stepIndex >= stepTrace.length - 1}
+              title="Next step"
+              className="rounded-lg border border-cyan-500/30 bg-white p-1.5 text-cyan-700 hover:bg-cyan-50 disabled:opacity-40 dark:bg-navy-900 dark:text-cyan-300"
+            >
+              <SkipForward className="h-3.5 w-3.5" />
+            </button>
+            <select
+              aria-label="Animation playback speed"
+              value={playSpeed}
+              onChange={(e) => setPlaySpeed(Number(e.target.value) as 0.5 | 1 | 2)}
+              className="ml-1 rounded-lg border border-cyan-500/30 bg-white px-2 py-1 font-mono text-[11px] dark:bg-navy-900 dark:text-cyan-200"
+            >
+              <option value={0.5}>0.5x</option>
+              <option value={1}>1x</option>
+              <option value={2}>2x</option>
+            </select>
+            <span className="ml-1.5 rounded-full bg-cyan-600/15 px-2.5 py-0.5 font-mono font-semibold text-cyan-800 dark:text-cyan-200">
+              Step {stepIndex + 1} / {stepTrace.length}
+              {stepTrace[stepIndex].column !== null ? ` (t${stepTrace[stepIndex].column})` : " (init)"}
+            </span>
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <p className="font-medium text-slate-800 dark:text-slate-100">
+              {stepTrace[stepIndex].explanation}
+            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span
+                className={`rounded-full px-2 py-0.5 font-medium ${
+                  stepTrace[stepIndex].is_pure_state
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                }`}
+              >
+                {stepTrace[stepIndex].is_pure_state ? "Pure State" : "Mixed / Measurement Regime"}
+              </span>
+              {stepTrace[stepIndex].has_entanglement && (
+                <span className="rounded-full bg-purple-500/15 px-2 py-0.5 font-medium text-purple-700 dark:text-purple-300">
+                  Entangled
+                </span>
+              )}
+              {Object.entries(stepTrace[stepIndex].theoretical_probabilities)
+                .filter(([, p]) => p > 0.005)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 4)
+                .map(([basis, prob]) => (
+                  <span
+                    key={basis}
+                    className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-slate-700 dark:border-navy-700 dark:bg-navy-900 dark:text-slate-200"
+                  >
+                    |{basis}⟩: {Math.round(prob * 100)}%
+                  </span>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Middle 3-Panel Studio Workspace */}
       <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="flex flex-1 flex-col lg:flex-row min-h-[460px]">
@@ -870,6 +1055,7 @@ export function CircuitStudioWorkspace({
             armedGate={armedGate}
             pendingQubits={pendingQubits}
             selectedOpId={selectedOpId}
+            activeColumn={stepMode ? stepTrace[stepIndex]?.column ?? null : null}
             onSlotClick={handleSlotClick}
             onSelectOp={(op) => {
               setSelectedOpId(op.id);
@@ -878,7 +1064,19 @@ export function CircuitStudioWorkspace({
           />
 
           <SimulationResultsPanel
-            simulation={simulation}
+            simulation={
+              stepMode && stepTrace[stepIndex] && simulation
+                ? {
+                    ...simulation,
+                    theoretical_probabilities: stepTrace[stepIndex].theoretical_probabilities,
+                    bloch_vectors: stepTrace[stepIndex].bloch_vectors,
+                    beginner_explanation: `${stepTrace[stepIndex].explanation}${
+                      stepTrace[stepIndex].state_note ? ` (${stepTrace[stepIndex].state_note})` : ""
+                    }`,
+                    statevector_note: stepTrace[stepIndex].state_note,
+                  }
+                : simulation
+            }
             loading={simLoading}
             collapsed={rightCollapsed}
             onToggleCollapse={() => setRightCollapsed((c) => !c)}

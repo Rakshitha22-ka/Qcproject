@@ -145,26 +145,32 @@ export function GateLibraryPanel({
 
       {/* Live Gate Tooltip / Inspector Card */}
       {hoveredGate && (
-        <div className="border-t border-slate-200 bg-slate-50 p-3 text-xs dark:border-navy-800 dark:bg-navy-950/70">
-          <div className="flex items-center gap-2">
-            <Info className="h-3.5 w-3.5 text-sky-500 shrink-0" />
-            <span className="font-bold text-slate-900 dark:text-white truncate">
-              {hoveredGate.name}
+        <div className="border-t border-slate-200 bg-slate-50 p-3 text-xs dark:border-navy-800 dark:bg-navy-950/70 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Info className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+              <span className="font-bold text-slate-900 dark:text-white truncate">
+                {hoveredGate.name}
+              </span>
+            </div>
+            <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] text-sky-400">
+              {hoveredGate.symbol}
             </span>
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+          <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
             {hoveredGate.description}
           </p>
-          <div className="mt-2 space-y-1 rounded-lg border border-slate-200 bg-white p-2 font-mono text-[10px] dark:border-navy-800 dark:bg-navy-900">
-            <div className="text-sky-600 dark:text-cyan-300">
-              Matrix: {hoveredGate.matrixText}
-            </div>
-            <div className="text-purple-600 dark:text-purple-300">
+          <div className="rounded-lg border border-slate-200 bg-white p-2 text-[11px] dark:border-navy-800 dark:bg-navy-900 space-y-1">
+            <div className="text-purple-500 dark:text-purple-300 font-mono text-[10px]">
               Effect: {hoveredGate.stateEffect}
             </div>
+            <details className="text-[10px] text-slate-500 dark:text-cyan-300 cursor-pointer">
+              <summary className="font-semibold">Optional Matrix Representation</summary>
+              <div className="mt-1 font-mono">{hoveredGate.matrixText}</div>
+            </details>
           </div>
-          <p className="mt-1.5 text-[10px] text-slate-500 dark:text-slate-400">
-            <strong className="text-slate-700 dark:text-slate-300">Example:</strong> {hoveredGate.example}
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">
+            <strong className="text-slate-700 dark:text-slate-300">Try:</strong> {hoveredGate.example}
           </p>
         </div>
       )}

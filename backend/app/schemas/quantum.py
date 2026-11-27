@@ -134,8 +134,27 @@ class SimulationResponse(BaseModel):
     theoretical_probabilities: Dict[str, float] = Field(default_factory=dict)
     statevector: List[ComplexAmplitude] = Field(default_factory=list)
     statevector_note: str = ""
+    beginner_explanation: str = ""
     bloch_vectors: List[BlochVectorResult] = Field(default_factory=list)
     qsphere_nodes: List[QSphereNode] = Field(default_factory=list)
     stats: Optional[CircuitStats] = None
     qiskit_code: str = ""
     openqasm_code: str = ""
+
+
+class StepTraceItem(BaseModel):
+    step_index: int
+    column: Optional[int] = None
+    gate_labels: List[str] = Field(default_factory=list)
+    explanation: str
+    theoretical_probabilities: Dict[str, float] = Field(default_factory=dict)
+    bloch_vectors: List[BlochVectorResult] = Field(default_factory=list)
+    has_entanglement: bool = False
+    is_pure_state: bool = True
+    state_note: str = ""
+
+
+class StepTraceResponse(BaseModel):
+    valid: bool
+    errors: List[str] = Field(default_factory=list)
+    steps: List[StepTraceItem] = Field(default_factory=list)

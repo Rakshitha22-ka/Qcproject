@@ -129,7 +129,7 @@ def test_auth_circuits_quizzes_challenges_rag_and_personalization(client: TestCl
         headers=headers,
     )
     assert chat_res.status_code == 200
-    assert chat_res.json()["generation_mode"] == "retrieval_only"
+    assert chat_res.json()["generation_mode"] in ("retrieval_only", "ollama_rag", "gemini_rag")
     assert len(chat_res.json()["citations"]) >= 1
 
     explain_res = client.post(

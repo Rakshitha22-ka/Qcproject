@@ -12,11 +12,11 @@ const config: Config = {
     extend: {
       colors: {
         navy: {
-          950: "#050914",
-          900: "#091024",
-          850: "#0d1733",
-          800: "#121f42",
-          700: "#1b2e5e",
+          950: "#060b19",
+          900: "#0c142a",
+          850: "#111c3a",
+          800: "#17254a",
+          700: "#24386e",
         },
         quantum: {
           blue: "#3b82f6",
@@ -29,8 +29,9 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["var(--font-jetbrains)", "ui-monospace", "SFMono-Regular", "monospace"],
+        sans: ['"Inter"', "system-ui", "-apple-system", "BlinkMacSystemFont", '"Segoe UI"', "sans-serif"],
+        display: ['"Plus Jakarta Sans"', '"Inter"', "system-ui", "sans-serif"],
+        mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "Consolas", "monospace"],
       },
     },
   },

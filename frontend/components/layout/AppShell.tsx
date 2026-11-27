@@ -9,6 +9,7 @@ import {
   Bot,
   ChevronLeft,
   ChevronRight,
+  FlaskConical,
   FolderKanban,
   HelpCircle,
   LayoutDashboard,
@@ -29,6 +30,7 @@ import { useAuth } from "@/components/ui/AuthProvider";
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/learning", label: "Learning Center", icon: BookOpen },
+  { href: "/playground", label: "Quantum Playground", icon: FlaskConical },
   { href: "/studio", label: "Quantum Circuit Studio", icon: Atom },
   { href: "/circuits", label: "Saved Circuits", icon: FolderKanban },
   { href: "/tutor", label: "AI Quantum Tutor", icon: Bot },

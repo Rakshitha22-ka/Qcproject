@@ -166,8 +166,19 @@ export function SimulationResultsPanel({
 
         {simulation?.valid && activeTab === "probabilities" && (
           <div className="space-y-3">
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-              Compares exact Born-rule theoretical probabilities against finite-shot Qiskit Aer samples.
+            {simulation.beginner_explanation && (
+              <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-xs leading-relaxed text-slate-700 dark:text-sky-100">
+                <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-sky-500">
+                  Beginner Summary
+                </div>
+                {simulation.beginner_explanation}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+              <span>Exact Born-rule probabilities vs. Aer shot frequencies.</span>
+              <span className="font-mono text-[10px] text-cyan-400">
+                Order: |q{Math.max(0, (simulation.stats?.num_qubits || 1) - 1)}…q0⟩ (rightmost = q0)
+              </span>
             </div>
             <div className="h-60 w-full rounded-xl border border-slate-200 bg-slate-50/70 p-2 dark:border-navy-800 dark:bg-navy-950/70">
               <ResponsiveContainer width="100%" height="100%">

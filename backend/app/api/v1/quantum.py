@@ -10,9 +10,15 @@ from app.core.security import get_current_user_optional, simulation_rate_limiter
 from app.db.database import db_session, utc_now_iso
 from app.quantum.codegen import generate_openqasm_code, generate_qiskit_python_code
 from app.quantum.examples import EXAMPLE_CIRCUITS
-from app.quantum.simulator import simulate_circuit
+from app.quantum.simulator import compute_step_trace, simulate_circuit
 from app.quantum.validator import validate_circuit
-from app.schemas.quantum import CircuitDefinition, SimulationRequest, SimulationResponse, ValidationResponse
+from app.schemas.quantum import (
+    CircuitDefinition,
+    SimulationRequest,
+    SimulationResponse,
+    StepTraceResponse,
+    ValidationResponse,
+)
 from app.services.personalization import recalculate_user_mastery_and_recommendations
 
 router = APIRouter(prefix="/quantum", tags=["Quantum Engine"])
@@ -115,6 +121,11 @@ def codegen_endpoint(circuit: CircuitDefinition):
         "qiskit_code": generate_qiskit_python_code(circuit),
         "openqasm_code": generate_openqasm_code(circuit),
     }
+
+
+@router.post("/step-trace", response_model=StepTraceResponse, dependencies=[Depends(simulation_rate_limiter)])
+def step_trace_endpoint(circuit: CircuitDefinition):
+    return compute_step_trace(circuit)
 
 
 @router.get("/examples")

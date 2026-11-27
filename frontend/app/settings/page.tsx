@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/ui/AuthProvider";
 import { useTheme } from "@/components/ui/ThemeProvider";
 import { apiRequest } from "@/lib/api";
+import { UserProfile } from "@/types/quantum";
 
 export default function SettingsPage() {
   const { user, refreshUser } = useAuth();
@@ -15,13 +16,17 @@ export default function SettingsPage() {
   const [fullName, setFullName] = useState("");
   const [skillLevel, setSkillLevel] = useState<"beginner" | "intermediate" | "advanced">("beginner");
   const [learningGoal, setLearningGoal] = useState("");
-  const [tutorMode, setTutorMode] = useState<"beginner" | "intermediate" | "advanced" | "mathematical" | "examples">("beginner");
+  const [tutorMode, setTutorMode] = useState<UserProfile["preferred_tutor_mode"]>("simply");
   const [savedBanner, setSavedBanner] = useState(false);
   const [health, setHealth] = useState<{
     qiskit_version: string;
     qiskit_aer_version: string;
     database_mode: string;
     llm_configured: boolean;
+    llm_provider?: string;
+    llm_model?: string;
+    embedding_model?: string;
+    vector_store?: string;
     rag_chunks_indexed: number;
   } | null>(null);
 
@@ -136,13 +141,17 @@ export default function SettingsPage() {
                 <select
                   value={tutorMode}
                   onChange={(e) =>
-                    setTutorMode(
-                      e.target.value as "beginner" | "intermediate" | "advanced" | "mathematical" | "examples"
-                    )
+                    setTutorMode(e.target.value as UserProfile["preferred_tutor_mode"])
                   }
                   className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-navy-700 dark:bg-navy-950"
                 >
-                  <option value="beginner">Beginner</option>
+                  <option value="simply">Explain Simply (Beginner Default)</option>
+                  <option value="step_by_step">Step by Step</option>
+                  <option value="example">Show an Example</option>
+                  <option value="mathematics">Show the Mathematics</option>
+                  <option value="circuit">Generate a Circuit</option>
+                  <option value="practice_question">Quiz Me</option>
+                  <option value="beginner">Beginner (Legacy)</option>
                   <option value="intermediate">Intermediate</option>
                   <option value="advanced">Advanced</option>
                   <option value="mathematical">Mathematical</option>
@@ -198,12 +207,18 @@ export default function SettingsPage() {
             <div className="flex justify-between">
               <span className="text-slate-500">AI Tutor LLM Status</span>
               <span className="font-mono font-semibold">
-                {health.llm_configured ? "Gemini API Active" : "Retrieval-Only Mode (Set GEMINI_API_KEY)"}
+                {health.llm_model
+                  ? `${health.llm_provider || "LLM"}: ${health.llm_model}`
+                  : health.llm_configured
+                  ? "Gemini API Active"
+                  : "Retrieval-Only Mode (Set GEMINI_API_KEY or Ollama)"}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">RAG Vector Chunks Indexed</span>
-              <span className="font-mono font-semibold">{health.rag_chunks_indexed}</span>
+              <span className="text-slate-500">RAG Vector Index</span>
+              <span className="font-mono font-semibold">
+                {health.rag_chunks_indexed} chunks ({health.vector_store || "FAISS"} / {health.embedding_model || "BAAI/bge-small-en-v1.5"})
+              </span>
             </div>
           </div>
         )}

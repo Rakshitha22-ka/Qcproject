@@ -6,6 +6,7 @@ import uuid
 from typing import Any, Dict, List
 
 from app.db.database import db_session, utc_now_iso
+from app.db.lesson_enrichment import LESSON_ENRICHMENT
 from app.rag.retriever import rag_index
 
 SQRT1_2 = 1.0 / math.sqrt(2.0)
@@ -1123,13 +1124,26 @@ def seed_all() -> None:
 
         for l in LESSONS_SEED:
             tid = topic_id_by_slug[l["topic_slug"]]
+            enr = LESSON_ENRICHMENT.get(l["slug"], {})
+            beginner_exp = enr.get("beginner_explanation") or l["content_markdown"]
+            intermediate_exp = enr.get("intermediate_explanation") or l["content_markdown"]
+            advanced_exp = enr.get("advanced_explanation") or l["content_markdown"]
+            analogy_json = json.dumps(enr.get("analogy", {}))
+            visual_widget = enr.get("visual_widget_type", "superposition")
+            video_json = json.dumps(enr["video"]) if enr.get("video") else None
+            quick_check_json = json.dumps(enr.get("quick_check", []))
+            key_defs_json = json.dumps(enr.get("key_definitions", []))
+
             row = conn.execute("SELECT id FROM lessons WHERE slug = ?", (l["slug"],)).fetchone()
             if row:
                 conn.execute(
                     """
                     UPDATE lessons SET topic_id = ?, title = ?, summary = ?, difficulty = ?,
                     estimated_minutes = ?, order_index = ?, objectives_json = ?, content_markdown = ?,
-                    equations_json = ?, takeaways_json = ?, practice_questions_json = ?, sample_circuit_json = ?, updated_at = ?
+                    equations_json = ?, takeaways_json = ?, practice_questions_json = ?, sample_circuit_json = ?,
+                    beginner_explanation = ?, intermediate_explanation = ?, advanced_explanation = ?,
+                    analogy_json = ?, visual_widget_type = ?, video_json = ?, quick_check_json = ?,
+                    key_definitions_json = ?, updated_at = ?
                     WHERE id = ?
                     """,
                     (
@@ -1145,6 +1159,14 @@ def seed_all() -> None:
                         json.dumps(l["takeaways"]),
                         json.dumps(l["practice_questions"]),
                         json.dumps(l["sample_circuit"]),
+                        beginner_exp,
+                        intermediate_exp,
+                        advanced_exp,
+                        analogy_json,
+                        visual_widget,
+                        video_json,
+                        quick_check_json,
+                        key_defs_json,
                         now,
                         row["id"],
                     ),
@@ -1155,8 +1177,11 @@ def seed_all() -> None:
                     INSERT INTO lessons (
                         id, topic_id, slug, title, summary, difficulty, estimated_minutes, order_index,
                         objectives_json, content_markdown, equations_json, takeaways_json,
-                        practice_questions_json, sample_circuit_json, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        practice_questions_json, sample_circuit_json,
+                        beginner_explanation, intermediate_explanation, advanced_explanation,
+                        analogy_json, visual_widget_type, video_json, quick_check_json,
+                        key_definitions_json, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         str(uuid.uuid4()),
@@ -1173,16 +1198,44 @@ def seed_all() -> None:
                         json.dumps(l["takeaways"]),
                         json.dumps(l["practice_questions"]),
                         json.dumps(l["sample_circuit"]),
+                        beginner_exp,
+                        intermediate_exp,
+                        advanced_exp,
+                        analogy_json,
+                        visual_widget,
+                        video_json,
+                        quick_check_json,
+                        key_defs_json,
                         now,
                         now,
                     ),
                 )
 
-        existing_q_count = conn.execute("SELECT COUNT(*) FROM quiz_questions").fetchone()[0]
-        if existing_q_count < len(QUIZ_QUESTIONS_SEED):
-            conn.execute("DELETE FROM quiz_questions")
-            for idx, q in enumerate(QUIZ_QUESTIONS_SEED):
-                tid = topic_id_by_slug[q["topic_slug"]]
+        # Data-safe quiz upsert: update existing questions in-place without deleting user quiz_answers!
+        for idx, q in enumerate(QUIZ_QUESTIONS_SEED, start=1):
+            tid = topic_id_by_slug[q["topic_slug"]]
+            existing_q = conn.execute(
+                "SELECT id FROM quiz_questions WHERE topic_id = ? AND order_index = ?",
+                (tid, idx),
+            ).fetchone()
+            if existing_q:
+                conn.execute(
+                    """
+                    UPDATE quiz_questions
+                    SET difficulty = ?, question_text = ?, options_json = ?,
+                        correct_option_index = ?, explanation = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        q["difficulty"],
+                        q["question_text"],
+                        json.dumps(q["options"]),
+                        q["correct_option_index"],
+                        q["explanation"],
+                        existing_q["id"],
+                    ),
+                )
+            else:
                 conn.execute(
                     """
                     INSERT INTO quiz_questions (
@@ -1198,7 +1251,7 @@ def seed_all() -> None:
                         json.dumps(q["options"]),
                         q["correct_option_index"],
                         q["explanation"],
-                        idx + 1,
+                        idx,
                         now,
                     ),
                 )

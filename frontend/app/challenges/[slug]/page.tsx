@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Lightbulb, Trophy, XCircle } from "lucide-react";
+import { ArrowLeft, Bot, CheckCircle2, Lightbulb, Trophy, XCircle } from "lucide-react";
 import { CircuitStudioWorkspace } from "@/components/circuit-composer/CircuitStudioWorkspace";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/ui/AuthProvider";
@@ -18,7 +18,7 @@ export default function ChallengeDetailPage() {
   const [challenge, setChallenge] = useState<ChallengeItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [showHints, setShowHints] = useState(false);
+  const [revealedHints, setRevealedHints] = useState(0);
   const [feedback, setFeedback] = useState<{
     passed: boolean;
     score: number;
@@ -27,17 +27,17 @@ export default function ChallengeDetailPage() {
     solution_explanation?: string | null;
   } | null>(null);
 
-  const loadChallenge = () => {
+  const loadChallenge = useCallback(() => {
     if (!params?.slug) return;
     apiRequest<{ challenge: ChallengeItem }>(`/challenges/${params.slug}`)
       .then((res) => setChallenge(res.challenge))
       .catch(() => setChallenge(null))
       .finally(() => setLoading(false));
-  };
+  }, [params?.slug]);
 
   useEffect(() => {
     loadChallenge();
-  }, [params?.slug]);
+  }, [loadChallenge]);
 
   const handleSubmitSolution = async (circuit: CircuitDefinition) => {
     if (!challenge) return;
@@ -76,12 +76,22 @@ export default function ChallengeDetailPage() {
       title={challenge?.title || "Challenge Arena"}
       subtitle={challenge ? `${challenge.topic_title} • ${challenge.difficulty} • ${challenge.num_qubits} qubit(s)` : ""}
       actions={
-        <Link
-          href="/challenges"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold dark:border-navy-700"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" /> All Challenges
-        </Link>
+        <div className="flex items-center gap-2">
+          {challenge && (
+            <Link
+              href={`/tutor?challenge=${encodeURIComponent(challenge.title)}&prompt=${encodeURIComponent(`Give me a gentle hint without spoiling the full solution for ${challenge.title}: ${challenge.problem_statement}`)}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-500/40 bg-violet-500/10 px-3 py-1.5 text-xs font-semibold text-violet-400"
+            >
+              <Bot className="h-3.5 w-3.5" /> Ask AI Tutor
+            </Link>
+          )}
+          <Link
+            href="/challenges"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold dark:border-navy-700"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> All Challenges
+          </Link>
+        </div>
       }
       fullBleed
     >
@@ -91,10 +101,9 @@ export default function ChallengeDetailPage() {
         <div className="p-10 text-center text-sm text-slate-500">Challenge not found.</div>
       ) : (
         <div className="p-3 sm:p-5 space-y-4">
-          {/* Problem Brief Banner */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900 space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="space-y-1 max-w-3xl">
+              <div className="space-y-1.5 max-w-3xl">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
                   <Trophy className="h-4 w-4" />
                   <span>{challenge.difficulty} Challenge</span>
@@ -104,26 +113,32 @@ export default function ChallengeDetailPage() {
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-slate-700 dark:text-slate-200">{challenge.problem_statement}</p>
+                <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                  {challenge.problem_statement}
+                </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  <strong>Objective:</strong> {challenge.learning_objective} • <strong>Expected:</strong>{" "}
+                  <strong>Learning Objective:</strong> {challenge.learning_objective} • <strong>Expected Result:</strong>{" "}
                   {challenge.expected_result_description}
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowHints((h) => !h)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-400"
-              >
-                <Lightbulb className="h-3.5 w-3.5" />
-                {showHints ? "Hide Hints" : `Show Hints (${challenge.hints.length})`}
-              </button>
+              <div className="flex gap-2">
+                {revealedHints < challenge.hints.length && (
+                  <button
+                    type="button"
+                    onClick={() => setRevealedHints((h) => h + 1)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-400"
+                  >
+                    <Lightbulb className="h-3.5 w-3.5" />
+                    Reveal Hint {revealedHints + 1}/{challenge.hints.length}
+                  </button>
+                )}
+              </div>
             </div>
 
-            {showHints && (
+            {revealedHints > 0 && (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs space-y-1">
-                {challenge.hints.map((h, i) => (
+                {challenge.hints.slice(0, revealedHints).map((h, i) => (
                   <div key={i}>
                     <strong>Hint {i + 1}:</strong> {h}
                   </div>
@@ -155,7 +170,6 @@ export default function ChallengeDetailPage() {
             )}
           </div>
 
-          {/* Embedded Interactive Circuit Studio */}
           <CircuitStudioWorkspace
             initialCircuit={challenge.starter_circuit}
             mode="challenge"
@@ -164,7 +178,6 @@ export default function ChallengeDetailPage() {
             challengeSubmitting={submitting}
           />
 
-          {/* Attempt History */}
           {challenge.attempts && challenge.attempts.length > 0 && (
             <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900">
               <h3 className="text-sm font-bold mb-3">Your Submission History</h3>

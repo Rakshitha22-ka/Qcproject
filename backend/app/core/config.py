@@ -14,7 +14,7 @@ load_dotenv(BASE_DIR / ".env")
 @dataclass(frozen=True)
 class Settings:
     app_name: str = "QCTutor API"
-    app_version: str = "1.0.0"
+    app_version: str = "2.0.0"
     api_v1_prefix: str = "/api/v1"
 
     # Database & Auth
@@ -27,9 +27,18 @@ class Settings:
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = int(os.getenv("JWT_EXPIRE_MINUTES", "1440"))
 
-    # LLM / AI Tutor
+    # LLM / AI Tutor Providers
+    llm_provider: str = os.getenv("LLM_PROVIDER", "auto").strip().lower()
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "").strip()
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    ollama_base_url: str = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").strip().rstrip("/")
+    ollama_model: str = os.getenv("OLLAMA_MODEL", "llama3.2:1b").strip()
+    ollama_timeout: float = float(os.getenv("OLLAMA_TIMEOUT", "90"))
+
+    # RAG Embeddings & Vector Store
+    embedding_model: str = os.getenv("EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5").strip()
+    faiss_index_path: Path = Path(os.getenv("FAISS_INDEX_PATH", str(BASE_DIR / "data" / "qctutor_rag.faiss")))
+    fastembed_cache_path: Path = Path(os.getenv("FASTEMBED_CACHE_PATH", str(BASE_DIR / "data" / "fastembed_cache")))
 
     # CORS
     frontend_url: str = os.getenv("FRONTEND_URL", "http://localhost:3000").strip()
@@ -70,8 +79,12 @@ class Settings:
         return "supabase" if self.is_supabase_configured else "sqlite_local"
 
     @property
-    def is_llm_configured(self) -> bool:
+    def is_gemini_configured(self) -> bool:
         return bool(self.gemini_api_key)
+
+    @property
+    def is_llm_configured(self) -> bool:
+        return self.is_gemini_configured or self.llm_provider in ("auto", "ollama")
 
 
 settings = Settings()

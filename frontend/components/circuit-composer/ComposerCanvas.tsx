@@ -232,6 +232,7 @@ export function ComposerCanvas({
   armedGate,
   pendingQubits,
   selectedOpId,
+  activeColumn = null,
   onSlotClick,
   onSelectOp,
 }: {
@@ -244,6 +245,7 @@ export function ComposerCanvas({
   armedGate: GateType | null;
   pendingQubits: number[];
   selectedOpId: string | null;
+  activeColumn?: number | null;
   onSlotClick: (column: number, qubit: number) => void;
   onSelectOp: (op: CircuitOperation) => void;
 }) {
@@ -329,12 +331,27 @@ export function ComposerCanvas({
             }}
             className="relative rounded-2xl border border-slate-200 bg-white shadow-inner dark:border-navy-800 dark:bg-navy-900/90"
           >
+            {/* Active Step Highlight Column */}
+            {activeColumn !== null && activeColumn !== undefined && (
+              <div
+                style={{
+                  left: LEFT_W + activeColumn * COL_W + 4,
+                  top: 4,
+                  width: COL_W - 8,
+                  height: wiresHeight - 8,
+                }}
+                className="pointer-events-none absolute rounded-xl border-2 border-cyan-400 bg-cyan-400/15 transition-all"
+              />
+            )}
+
             {/* Column Headers */}
             {Array.from({ length: numColumns }, (_, col) => (
               <div
                 key={`col-lbl-${col}`}
                 style={{ left: LEFT_W + col * COL_W, width: COL_W }}
-                className="pointer-events-none absolute top-1 text-center font-mono text-[9px] text-slate-400"
+                className={`pointer-events-none absolute top-1 text-center font-mono text-[9px] ${
+                  activeColumn === col ? "font-bold text-cyan-400" : "text-slate-400"
+                }`}
               >
                 t{col}
               </div>

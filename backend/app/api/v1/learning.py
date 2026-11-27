@@ -85,6 +85,16 @@ def get_lesson(slug: str, user: Optional[dict] = Depends(get_current_user_option
         else None
     )
 
+    related_challenge_map = {
+        "classical-bits-vs-qubits": "flip-zero-to-one",
+        "quantum-superposition": "create-equal-superposition",
+        "complex-numbers-and-quantum-states": "prepare-plus-i-state",
+        "quantum-entanglement": "create-bell-state",
+        "bell-states": "anticorrelated-bell-psi-plus",
+        "quantum-interference": "quantum-interference-flip",
+        "grovers-algorithm": "grover-amplify-11",
+    }
+
     return {
         "lesson": {
             "id": lesson["id"],
@@ -99,10 +109,19 @@ def get_lesson(slug: str, user: Optional[dict] = Depends(get_current_user_option
             "topic_title": topic["title"],
             "objectives": parse_json_col(lesson["objectives_json"], []),
             "content_markdown": lesson["content_markdown"],
+            "beginner_explanation": lesson.get("beginner_explanation") or lesson["content_markdown"],
+            "intermediate_explanation": lesson.get("intermediate_explanation") or lesson["content_markdown"],
+            "advanced_explanation": lesson.get("advanced_explanation") or lesson["content_markdown"],
+            "analogy": parse_json_col(lesson.get("analogy_json"), {}),
+            "visual_widget_type": lesson.get("visual_widget_type") or "superposition",
+            "video": parse_json_col(lesson.get("video_json"), None),
+            "quick_check": parse_json_col(lesson.get("quick_check_json"), []),
+            "key_definitions": parse_json_col(lesson.get("key_definitions_json"), []),
             "equations": parse_json_col(lesson["equations_json"], []),
             "takeaways": parse_json_col(lesson["takeaways_json"], []),
             "practice_questions": parse_json_col(lesson["practice_questions_json"], []),
             "sample_circuit": parse_json_col(lesson["sample_circuit_json"], None),
+            "related_challenge_slug": related_challenge_map.get(lesson["slug"]),
             "completed": completed,
             "prev_lesson": prev_lesson,
             "next_lesson": next_lesson,

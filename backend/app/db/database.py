@@ -198,6 +198,9 @@ CREATE TABLE IF NOT EXISTS tutor_sources (
     title TEXT NOT NULL,
     source_path TEXT NOT NULL,
     attribution TEXT NOT NULL DEFAULT 'QCTutor Educational Knowledge Base',
+    topic TEXT NOT NULL DEFAULT '',
+    source_url TEXT NOT NULL DEFAULT '',
+    content_hash TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
 );
 
@@ -208,9 +211,20 @@ CREATE TABLE IF NOT EXISTS tutor_chunks (
     heading TEXT NOT NULL DEFAULT '',
     content TEXT NOT NULL,
     embedding_json TEXT,
+    topic TEXT NOT NULL DEFAULT '',
+    source_url TEXT NOT NULL DEFAULT '',
+    page_number INTEGER,
+    content_hash TEXT NOT NULL DEFAULT '',
+    embedding_model TEXT NOT NULL DEFAULT '',
+    embedding_dim INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_tutor_chunks_source_id ON tutor_chunks(source_id);
+
+CREATE TABLE IF NOT EXISTS rag_index_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS tutor_conversations (
     id TEXT PRIMARY KEY,
@@ -272,10 +286,36 @@ CREATE INDEX IF NOT EXISTS idx_challenge_submissions_user_id ON challenge_submis
 """
 
 
+def _ensure_column(conn: sqlite3.Connection, table: str, column: str, definition: str) -> None:
+    """Safely add a column to an existing SQLite table without losing any existing rows."""
+    cols = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    if column not in cols:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
+
 def init_db(db_path: Optional[Path] = None) -> None:
-    """Create all local SQLite tables and indexes idempotently."""
+    """Create all local SQLite tables and apply additive migrations idempotently."""
     with db_session(db_path) as conn:
         conn.executescript(SQLITE_SCHEMA)
+        _ensure_column(conn, "tutor_sources", "topic", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "tutor_sources", "source_url", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "tutor_sources", "content_hash", "TEXT NOT NULL DEFAULT ''")
+
+        _ensure_column(conn, "tutor_chunks", "topic", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "tutor_chunks", "source_url", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "tutor_chunks", "page_number", "INTEGER")
+        _ensure_column(conn, "tutor_chunks", "content_hash", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "tutor_chunks", "embedding_model", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "tutor_chunks", "embedding_dim", "INTEGER NOT NULL DEFAULT 0")
+
+        _ensure_column(conn, "lessons", "beginner_explanation", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "lessons", "intermediate_explanation", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "lessons", "advanced_explanation", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "lessons", "analogy_json", "TEXT NOT NULL DEFAULT '{}'")
+        _ensure_column(conn, "lessons", "visual_widget_type", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "lessons", "video_json", "TEXT")
+        _ensure_column(conn, "lessons", "quick_check_json", "TEXT NOT NULL DEFAULT '[]'")
+        _ensure_column(conn, "lessons", "key_definitions_json", "TEXT NOT NULL DEFAULT '[]'")
 
 
 def row_to_dict(row: Optional[sqlite3.Row]) -> Optional[Dict[str, Any]]:

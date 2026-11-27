@@ -28,6 +28,8 @@ from app.schemas.quantum import (
     QSphereNode,
     SimulationRequest,
     SimulationResponse,
+    StepTraceItem,
+    StepTraceResponse,
 )
 
 _PAULI_X = np.array([[0, 1], [1, 0]], dtype=complex)
@@ -339,9 +341,175 @@ def simulate_circuit(request: SimulationRequest) -> SimulationResponse:
         theoretical_probabilities=theoretical_probabilities,
         statevector=statevector_items,
         statevector_note=statevector_note,
+        beginner_explanation=_build_beginner_explanation(
+            circuit=circuit,
+            theoretical_probabilities=theoretical_probabilities,
+            has_entanglement=has_entanglement,
+            shots=request.shots,
+            mid_circuit_nonunitary=mid_circuit_nonunitary,
+        ),
         bloch_vectors=bloch_vectors,
         qsphere_nodes=qsphere_nodes,
         stats=stats,
         qiskit_code=qiskit_code,
         openqasm_code=openqasm_code,
     )
+
+
+def _describe_operation(op: CircuitOperation) -> str:
+    g = op.gate.value
+    if g == "H":
+        return f"H(q{op.targets[0]}): puts q{op.targets[0]} into equal superposition"
+    if g == "X":
+        return f"X(q{op.targets[0]}): flips q{op.targets[0]} (|0⟩ ↔ |1⟩)"
+    if g == "Y":
+        return f"Y(q{op.targets[0]}): bit + phase flip around Y-axis"
+    if g == "Z":
+        return f"Z(q{op.targets[0]}): flips relative phase of |1⟩"
+    if g in ("S", "SDG", "T", "TDG", "SX"):
+        return f"{g}(q{op.targets[0]}): rotates quantum phase/state on q{op.targets[0]}"
+    if g in ("RX", "RY", "RZ", "P"):
+        expr = op.params.expression if op.params and op.params.expression else "θ"
+        return f"{g}({expr}) on q{op.targets[0]}"
+    if g in ("CX", "CY", "CZ", "CH"):
+        return f"{g}(q{op.controls[0]} → q{op.targets[0]}): conditional {g[1:]} when q{op.controls[0]} is |1⟩"
+    if g == "SWAP":
+        return f"SWAP(q{op.targets[0]} ↔ q{op.targets[1]}): exchanges states of q{op.targets[0]} and q{op.targets[1]}"
+    if g == "CCX":
+        return f"Toffoli(q{op.controls[0]}, q{op.controls[1]} → q{op.targets[0]}): flips q{op.targets[0]} when both controls are |1⟩"
+    if g == "MEASURE":
+        cbit = op.classical_bit if op.classical_bit is not None else op.targets[0]
+        return f"Measure q{op.targets[0]} → c{cbit}"
+    if g == "RESET":
+        return f"Reset q{op.targets[0]} → |0⟩"
+    return f"Barrier across {len(op.targets)} qubit(s)"
+
+
+def _build_beginner_explanation(
+    circuit: CircuitDefinition,
+    theoretical_probabilities: Dict[str, float],
+    has_entanglement: bool,
+    shots: int,
+    mid_circuit_nonunitary: bool,
+) -> str:
+    n = circuit.num_qubits
+    non_barrier = [op for op in sort_operations(circuit.operations) if op.gate != GateType.BARRIER]
+    if not non_barrier:
+        return (
+            f"All {n} qubit(s) start in the default ground state |{'0' * n}⟩, giving 100% probability of measuring {'0' * n}. "
+            "Drag any gate onto the horizontal wires to transform the state."
+        )
+
+    active_outcomes = [(k, v) for k, v in sorted(theoretical_probabilities.items()) if v > 0.005]
+    top_str = ", ".join(f"|{k}⟩ ({v * 100:.1f}%)" for k, v in active_outcomes[:4])
+    gate_summary = "; ".join(_describe_operation(op) for op in non_barrier[:4])
+    if len(non_barrier) > 4:
+        gate_summary += f" (+ {len(non_barrier) - 4} more operation(s))"
+
+    ent_text = (
+        " Your qubits are genuinely **entangled** (measuring one correlates directly with the other)."
+        if has_entanglement
+        else " The qubits remain **separable** (not entangled)."
+    )
+    regime_text = (
+        " Because this circuit uses mid-circuit measurement, reset, or classical control, outcomes reflect the ensemble density matrix."
+        if mid_circuit_nonunitary
+        else f" Sampled counts over {shots} shots may vary slightly from exact percentages due to natural quantum randomness."
+    )
+    return f"{gate_summary}. Theoretical probabilities: {top_str}.{ent_text}{regime_text}"
+
+
+def compute_step_trace(circuit: CircuitDefinition) -> StepTraceResponse:
+    """Compute column-by-column genuine Qiskit quantum states for Circuit Execution Animation."""
+    validation = validate_circuit(circuit)
+    if not validation.valid:
+        return StepTraceResponse(valid=False, errors=validation.errors, steps=[])
+
+    n = circuit.num_qubits
+    sorted_ops = sort_operations(circuit.operations)
+    columns = sorted({op.column for op in sorted_ops})
+
+    steps: List[StepTraceItem] = []
+
+    # Step 0: Initial |0...0⟩ state
+    init_circ = CircuitDefinition(num_qubits=n, num_clbits=circuit.num_clbits, operations=[])
+    init_sv = Statevector.from_instruction(build_qiskit_circuit(init_circ, include_measurements=False))
+    init_probs = {format(i, f"0{n}b"): (1.0 if i == 0 else 0.0) for i in range(1 << n)}
+    steps.append(
+        StepTraceItem(
+            step_index=0,
+            column=None,
+            gate_labels=["INIT |0⟩"],
+            explanation=f"Initial state: all {n} qubit(s) begin cleanly in |{'0' * n}⟩ (100% probability).",
+            theoretical_probabilities=init_probs,
+            bloch_vectors=_bloch_from_state(init_sv, n),
+            has_entanglement=False,
+            is_pure_state=True,
+            state_note="Pure computational basis ground state.",
+        )
+    )
+
+    cumulative_ops: List[CircuitOperation] = []
+    entered_mixed_regime = False
+
+    for step_idx, col in enumerate(columns, start=1):
+        col_ops = [op for op in sorted_ops if op.column == col]
+        cumulative_ops.extend(col_ops)
+        labels = [_describe_operation(op) for op in col_ops]
+
+        if any(op.gate in (GateType.MEASURE, GateType.RESET) or op.condition is not None for op in col_ops):
+            entered_mixed_regime = True
+
+        prefix_circ = CircuitDefinition(
+            num_qubits=n,
+            num_clbits=circuit.num_clbits,
+            operations=list(cumulative_ops),
+        )
+
+        if not entered_mixed_regime:
+            qc_u = build_qiskit_circuit(prefix_circ, include_measurements=False)
+            sv = Statevector.from_instruction(qc_u)
+            data = np.asarray(sv.data, dtype=complex)
+            probs = {format(i, f"0{n}b"): round(float(abs(data[i]) ** 2), 6) for i in range(1 << n)}
+            bloch = _bloch_from_state(sv, n)
+            has_ent = any(b.is_entangled for b in bloch)
+            active = ", ".join(f"|{k}⟩: {v * 100:.1f}%" for k, v in sorted(probs.items()) if v > 0.005)
+            steps.append(
+                StepTraceItem(
+                    step_index=step_idx,
+                    column=col,
+                    gate_labels=labels,
+                    explanation=f"Step {step_idx} (t{col}): {'; '.join(labels)}. Result probabilities: {active}."
+                    + (" Entanglement created!" if has_ent else ""),
+                    theoretical_probabilities=probs,
+                    bloch_vectors=bloch,
+                    has_entanglement=has_ent,
+                    is_pure_state=True,
+                    state_note="Exact pure statevector computed by Qiskit.",
+                )
+            )
+        else:
+            stripped = _strip_terminal_measurements(prefix_circ)
+            qc_dm = build_qiskit_circuit(stripped, include_measurements=True)
+            qc_dm.save_density_matrix()
+            dm_sim = AerSimulator(method="density_matrix", seed_simulator=42)
+            rho = DensityMatrix(dm_sim.run(qc_dm, shots=1).result().data(0)["density_matrix"])
+            diag = np.real(np.diag(rho.data))
+            probs = {format(i, f"0{n}b"): round(max(0.0, float(diag[i])), 6) for i in range(1 << n)}
+            bloch = _bloch_from_state(rho, n)
+            has_ent = any(b.is_entangled for b in bloch)
+            steps.append(
+                StepTraceItem(
+                    step_index=step_idx,
+                    column=col,
+                    gate_labels=labels,
+                    explanation=f"Step {step_idx} (t{col}): {'; '.join(labels)}. Non-unitary measurement/reset/classical control collapses pure superposition into a probabilistic ensemble.",
+                    theoretical_probabilities=probs,
+                    bloch_vectors=bloch,
+                    has_entanglement=has_ent,
+                    is_pure_state=False,
+                    state_note="Mixed / collapsed ensemble state computed via Qiskit Aer density_matrix simulator (single pure statevector omitted).",
+                )
+            )
+
+    return StepTraceResponse(valid=True, errors=[], steps=steps)

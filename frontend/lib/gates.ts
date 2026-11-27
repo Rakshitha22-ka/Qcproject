@@ -1,6 +1,12 @@
 import { GateType } from "@/types/quantum";
 
-export type GateCategory = "Single-Qubit" | "Parameterized" | "Multi-Qubit" | "Operations";
+export type GateCategory =
+  | "Basic Gates"
+  | "Rotation Gates"
+  | "Phase Gates"
+  | "Controlled Gates"
+  | "Multi-Qubit Gates"
+  | "Measurement & Ops";
 
 export interface GateMetadata {
   type: GateType;
@@ -19,12 +25,12 @@ export interface GateMetadata {
 }
 
 export const GATE_LIBRARY: GateMetadata[] = [
-  // Single-Qubit Gates
+  // Basic Gates
   {
     type: "I",
     symbol: "I",
     name: "Identity Gate",
-    category: "Single-Qubit",
+    category: "Basic Gates",
     badgeColor: "bg-slate-600/80 border-slate-400/50 text-white",
     description: "No-op unitary gate that leaves the qubit state intact for one clock cycle.",
     matrixText: "[[1, 0], [0, 1]]",
@@ -38,9 +44,9 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "X",
     symbol: "X",
     name: "Pauli-X (NOT) Gate",
-    category: "Single-Qubit",
+    category: "Basic Gates",
     badgeColor: "bg-blue-600 border-blue-400/60 text-white",
-    description: "Quantum bit-flip gate; rotates π radians around the Bloch X-axis.",
+    description: "Quantum bit-flip gate; flips |0⟩ to |1⟩ and |1⟩ to |0⟩ (π rotation around X-axis).",
     matrixText: "[[0, 1], [1, 0]]",
     stateEffect: "X|0⟩ = |1⟩, X|1⟩ = |0⟩",
     example: "Place X on q0 to turn initial |0⟩ into deterministic |1⟩.",
@@ -52,7 +58,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "Y",
     symbol: "Y",
     name: "Pauli-Y Gate",
-    category: "Single-Qubit",
+    category: "Basic Gates",
     badgeColor: "bg-blue-600 border-blue-400/60 text-white",
     description: "Combined bit and phase flip; π rotation around the Bloch Y-axis.",
     matrixText: "[[0, -i], [i, 0]]",
@@ -66,9 +72,9 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "Z",
     symbol: "Z",
     name: "Pauli-Z Gate",
-    category: "Single-Qubit",
+    category: "Basic Gates",
     badgeColor: "bg-indigo-600 border-indigo-400/60 text-white",
-    description: "Phase-flip gate; π rotation around the Bloch Z-axis.",
+    description: "Phase-flip gate; leaves |0⟩ unchanged and flips the sign of |1⟩.",
     matrixText: "[[1, 0], [0, -1]]",
     stateEffect: "Z|0⟩ = |0⟩, Z|1⟩ = -|1⟩; Z|+⟩ = |-⟩",
     example: "Placed between two Hadamards (H → Z → H) to invert |0⟩ to |1⟩ via interference.",
@@ -80,9 +86,9 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "H",
     symbol: "H",
     name: "Hadamard Gate",
-    category: "Single-Qubit",
+    category: "Basic Gates",
     badgeColor: "bg-cyan-600 border-cyan-300/60 text-white",
-    description: "Creates equal superposition by mapping Z-basis states to X-basis states.",
+    description: "Transforms |0⟩ into an equal 50/50 superposition |+⟩ = (|0⟩ + |1⟩)/√2.",
     matrixText: "(1/√2)[[1, 1], [1, -1]]",
     stateEffect: "H|0⟩ = |+⟩ = (|0⟩+|1⟩)/√2, H|1⟩ = |-⟩",
     example: "First step in Bell states, Grover, Deutsch–Jozsa, and QFT.",
@@ -94,7 +100,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "S",
     symbol: "S",
     name: "S Gate (√Z)",
-    category: "Single-Qubit",
+    category: "Phase Gates",
     badgeColor: "bg-violet-600 border-violet-400/60 text-white",
     description: "Applies a π/2 phase shift to |1⟩; quarter-turn around the Z-axis.",
     matrixText: "[[1, 0], [0, i]]",
@@ -108,7 +114,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "SDG",
     symbol: "S†",
     name: "S-Dagger Gate",
-    category: "Single-Qubit",
+    category: "Phase Gates",
     badgeColor: "bg-violet-600 border-violet-400/60 text-white",
     description: "Inverse of the S gate (-π/2 Z-axis phase shift).",
     matrixText: "[[1, 0], [0, -i]]",
@@ -122,7 +128,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "T",
     symbol: "T",
     name: "T Gate (π/8)",
-    category: "Single-Qubit",
+    category: "Phase Gates",
     badgeColor: "bg-purple-600 border-purple-400/60 text-white",
     description: "Applies a π/4 relative phase shift to |1⟩; essential non-Clifford gate.",
     matrixText: "[[1, 0], [0, exp(iπ/4)]]",
@@ -136,7 +142,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "TDG",
     symbol: "T†",
     name: "T-Dagger Gate",
-    category: "Single-Qubit",
+    category: "Phase Gates",
     badgeColor: "bg-purple-600 border-purple-400/60 text-white",
     description: "Inverse T gate (-π/4 phase shift around Z).",
     matrixText: "[[1, 0], [0, exp(-iπ/4)]]",
@@ -150,7 +156,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "SX",
     symbol: "√X",
     name: "Square-Root of X",
-    category: "Single-Qubit",
+    category: "Basic Gates",
     badgeColor: "bg-sky-600 border-sky-400/60 text-white",
     description: "Native IBM superconducting basis gate that performs a π/2 X-axis rotation.",
     matrixText: "0.5 * [[1+i, 1-i], [1-i, 1+i]]",
@@ -161,12 +167,12 @@ export const GATE_LIBRARY: GateMetadata[] = [
     isParameterized: false,
   },
 
-  // Parameterized Gates
+  // Rotation Gates
   {
     type: "RX",
     symbol: "RX",
     name: "RX(θ) Rotation",
-    category: "Parameterized",
+    category: "Rotation Gates",
     badgeColor: "bg-amber-600 border-amber-300/60 text-white",
     description: "Continuous rotation by angle θ around the Bloch X-axis.",
     matrixText: "[[cos(θ/2), -i sin(θ/2)], [-i sin(θ/2), cos(θ/2)]]",
@@ -181,7 +187,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "RY",
     symbol: "RY",
     name: "RY(θ) Rotation",
-    category: "Parameterized",
+    category: "Rotation Gates",
     badgeColor: "bg-amber-600 border-amber-300/60 text-white",
     description: "Continuous rotation by angle θ around the Bloch Y-axis (real amplitudes).",
     matrixText: "[[cos(θ/2), -sin(θ/2)], [sin(θ/2), cos(θ/2)]]",
@@ -196,7 +202,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "RZ",
     symbol: "RZ",
     name: "RZ(θ) Rotation",
-    category: "Parameterized",
+    category: "Rotation Gates",
     badgeColor: "bg-amber-600 border-amber-300/60 text-white",
     description: "Continuous rotation by angle θ around the Bloch Z-axis.",
     matrixText: "[[exp(-iθ/2), 0], [0, exp(iθ/2)]]",
@@ -211,7 +217,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "P",
     symbol: "P",
     name: "Phase Gate P(λ)",
-    category: "Parameterized",
+    category: "Phase Gates",
     badgeColor: "bg-orange-600 border-orange-300/60 text-white",
     description: "Applies an arbitrary relative phase e^(iλ) to the |1⟩ component.",
     matrixText: "[[1, 0], [0, exp(iλ)]]",
@@ -223,12 +229,12 @@ export const GATE_LIBRARY: GateMetadata[] = [
     defaultAngleExpr: "pi/4",
   },
 
-  // Multi-Qubit Gates
+  // Controlled Gates
   {
     type: "CX",
     symbol: "CX",
     name: "CNOT (Controlled-X)",
-    category: "Multi-Qubit",
+    category: "Controlled Gates",
     badgeColor: "bg-emerald-600 border-emerald-300/60 text-white",
     description: "Flips the target qubit if and only if the control qubit is |1⟩.",
     matrixText: "diag(I, X)",
@@ -242,7 +248,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "CY",
     symbol: "CY",
     name: "Controlled-Y",
-    category: "Multi-Qubit",
+    category: "Controlled Gates",
     badgeColor: "bg-emerald-600 border-emerald-300/60 text-white",
     description: "Applies Pauli-Y to the target qubit when the control qubit is |1⟩.",
     matrixText: "diag(I, Y)",
@@ -256,7 +262,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "CZ",
     symbol: "CZ",
     name: "Controlled-Z",
-    category: "Multi-Qubit",
+    category: "Controlled Gates",
     badgeColor: "bg-emerald-600 border-emerald-300/60 text-white",
     description: "Symmetric two-qubit gate that flips the sign of |11⟩ → -|11⟩.",
     matrixText: "diag(1, 1, 1, -1)",
@@ -270,7 +276,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "SWAP",
     symbol: "SWAP",
     name: "SWAP Gate",
-    category: "Multi-Qubit",
+    category: "Multi-Qubit Gates",
     badgeColor: "bg-teal-600 border-teal-300/60 text-white",
     description: "Exchanges the quantum states of two qubits.",
     matrixText: "[[1,0,0,0],[0,0,1,0],[0,1,0,0],[0,0,0,1]]",
@@ -284,7 +290,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "CH",
     symbol: "CH",
     name: "Controlled-Hadamard",
-    category: "Multi-Qubit",
+    category: "Controlled Gates",
     badgeColor: "bg-emerald-600 border-emerald-300/60 text-white",
     description: "Applies a Hadamard gate to the target qubit only when control is |1⟩.",
     matrixText: "diag(I, H)",
@@ -298,7 +304,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "CCX",
     symbol: "CCX",
     name: "Toffoli (CCX) Gate",
-    category: "Multi-Qubit",
+    category: "Multi-Qubit Gates",
     badgeColor: "bg-teal-600 border-teal-300/60 text-white",
     description: "Doubly-controlled NOT gate; flips target only when both controls equal |1⟩.",
     matrixText: "8×8 permutation flipping |110⟩ ↔ |111⟩",
@@ -309,12 +315,12 @@ export const GATE_LIBRARY: GateMetadata[] = [
     isParameterized: false,
   },
 
-  // Other Operations
+  // Measurement & Ops
   {
     type: "MEASURE",
     symbol: "M",
     name: "Measurement (Z-Basis)",
-    category: "Operations",
+    category: "Measurement & Ops",
     badgeColor: "bg-rose-600 border-rose-300/60 text-white",
     description: "Projects the qubit onto |0⟩ or |1⟩ and writes the classical bit to c_i.",
     matrixText: "Projectors Π0 = |0⟩⟨0|, Π1 = |1⟩⟨1|",
@@ -328,7 +334,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "BARRIER",
     symbol: "||",
     name: "Barrier",
-    category: "Operations",
+    category: "Measurement & Ops",
     badgeColor: "bg-slate-700 border-slate-400/50 text-slate-100",
     description: "Visual stage separator and compiler barrier preventing gate merging across columns.",
     matrixText: "Identity separator (non-gate directive)",
@@ -342,7 +348,7 @@ export const GATE_LIBRARY: GateMetadata[] = [
     type: "RESET",
     symbol: "|0⟩",
     name: "Reset to |0⟩",
-    category: "Operations",
+    category: "Measurement & Ops",
     badgeColor: "bg-pink-700 border-pink-400/60 text-white",
     description: "Non-unitary operation that resets the qubit unconditionally to |0⟩.",
     matrixText: "Non-unitary CPTP trace-and-prepare channel",
@@ -359,8 +365,10 @@ export const GATE_MAP: Record<GateType, GateMetadata> = Object.fromEntries(
 ) as Record<GateType, GateMetadata>;
 
 export const GATE_CATEGORIES: GateCategory[] = [
-  "Single-Qubit",
-  "Parameterized",
-  "Multi-Qubit",
-  "Operations",
+  "Basic Gates",
+  "Rotation Gates",
+  "Phase Gates",
+  "Controlled Gates",
+  "Multi-Qubit Gates",
+  "Measurement & Ops",
 ];

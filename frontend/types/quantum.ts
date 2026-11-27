@@ -109,11 +109,30 @@ export interface SimulationResponse {
   theoretical_probabilities: Record<string, number>;
   statevector: ComplexAmplitude[];
   statevector_note: string;
+  beginner_explanation?: string;
   bloch_vectors: BlochVectorResult[];
   qsphere_nodes: QSphereNode[];
   stats: CircuitStats | null;
   qiskit_code: string;
   openqasm_code: string;
+}
+
+export interface StepTraceItem {
+  step_index: number;
+  column: number | null;
+  gate_labels: string[];
+  explanation: string;
+  theoretical_probabilities: Record<string, number>;
+  bloch_vectors: BlochVectorResult[];
+  has_entanglement: boolean;
+  is_pure_state: boolean;
+  state_note: string;
+}
+
+export interface StepTraceResponse {
+  valid: boolean;
+  errors: string[];
+  steps: StepTraceItem[];
 }
 
 export interface ExampleCircuit {
@@ -133,7 +152,18 @@ export interface UserProfile {
   avatar_url?: string | null;
   skill_level: "beginner" | "intermediate" | "advanced";
   learning_goal: string;
-  preferred_tutor_mode: "beginner" | "intermediate" | "advanced" | "mathematical" | "examples";
+  preferred_tutor_mode:
+    | "simply"
+    | "step_by_step"
+    | "example"
+    | "mathematics"
+    | "circuit"
+    | "practice_question"
+    | "beginner"
+    | "intermediate"
+    | "advanced"
+    | "mathematical"
+    | "examples";
   created_at: string;
   updated_at: string;
   auth_mode: string;
@@ -167,13 +197,47 @@ export interface LessonSummary {
   completed: boolean;
 }
 
+export interface LessonAnalogy {
+  title?: string;
+  story?: string;
+  where_it_works?: string;
+  where_it_breaks?: string;
+}
+
+export interface LessonVideo {
+  title: string;
+  creator: string;
+  youtube_id: string;
+  url: string;
+  duration: string;
+  description: string;
+  objective: string;
+}
+
+export interface LessonQuickCheckItem {
+  question: string;
+  options: string[];
+  correct_index: number;
+  explanation: string;
+  wrong_hint?: string;
+}
+
 export interface LessonDetail extends LessonSummary {
   objectives: string[];
   content_markdown: string;
+  beginner_explanation: string;
+  intermediate_explanation: string;
+  advanced_explanation: string;
+  analogy: LessonAnalogy;
+  visual_widget_type: string;
+  video: LessonVideo | null;
+  quick_check: LessonQuickCheckItem[];
+  key_definitions: { term: string; meaning: string }[];
   equations: string[];
   takeaways: string[];
   practice_questions: { q: string; a: string }[];
   sample_circuit: CircuitDefinition | null;
+  related_challenge_slug?: string | null;
   prev_lesson: { slug: string; title: string } | null;
   next_lesson: { slug: string; title: string } | null;
 }
@@ -293,12 +357,18 @@ export interface DashboardData {
 }
 
 export interface TutorCitation {
+  index?: number;
   chunk_id: string;
   source_slug: string;
   source_title: string;
   source_path: string;
+  source_url?: string;
+  topic?: string;
   heading: string;
+  page_number?: number | null;
   similarity: number;
+  semantic_score?: number;
+  lexical_score?: number;
   excerpt: string;
 }
 
@@ -310,5 +380,7 @@ export interface TutorMessage {
   citations: TutorCitation[];
   suggested_circuit?: CircuitDefinition | null;
   generation_mode?: string;
+  llm_provider?: string;
+  llm_error?: string | null;
   created_at?: string;
 }

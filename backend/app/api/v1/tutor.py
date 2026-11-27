@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from typing import Literal, Optional
+from typing import Any, Dict, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -16,27 +16,42 @@ from app.services.tutor_service import explain_circuit_with_rag, generate_tutor_
 
 router = APIRouter(prefix="/tutor", tags=["AI Quantum Tutor & RAG"])
 
+TutorMode = Literal[
+    "simply",
+    "step_by_step",
+    "example",
+    "mathematics",
+    "circuit",
+    "practice_question",
+    "beginner",
+    "intermediate",
+    "advanced",
+    "mathematical",
+    "examples",
+]
+
 
 class RetrieveRequest(BaseModel):
     query: str = Field(..., min_length=2, max_length=600)
-    top_k: int = Field(default=4, ge=1, le=10)
+    top_k: int = Field(default=5, ge=1, le=10)
 
 
 class CreateConversationRequest(BaseModel):
     title: str = Field(default="New Quantum Discussion", max_length=140)
-    mode: Literal["beginner", "intermediate", "advanced", "mathematical", "examples"] = "beginner"
+    mode: TutorMode = "simply"
 
 
 class ChatRequest(BaseModel):
     conversation_id: Optional[str] = None
     message: str = Field(..., min_length=1, max_length=2000)
-    mode: Literal["beginner", "intermediate", "advanced", "mathematical", "examples"] = "beginner"
+    mode: TutorMode = "simply"
+    context: Optional[Dict[str, Any]] = None
 
 
 class ExplainCircuitRequest(BaseModel):
     circuit: CircuitDefinition
     simulation: Optional[SimulationResponse] = None
-    mode: Literal["beginner", "intermediate", "advanced", "mathematical", "examples"] = "beginner"
+    mode: TutorMode = "simply"
 
 
 @router.post("/retrieve")
@@ -45,15 +60,21 @@ def retrieve_knowledge(payload: RetrieveRequest):
     return {
         "query": payload.query,
         "llm_configured": settings.is_llm_configured,
+        "embedding_model": settings.embedding_model,
         "results": [
             {
                 "chunk_id": c.chunk_id,
                 "source_slug": c.source_slug,
                 "source_title": c.source_title,
                 "source_path": c.source_path,
+                "source_url": c.source_url,
+                "topic": c.topic,
                 "heading": c.heading,
                 "content": c.content,
+                "page_number": c.page_number,
                 "similarity": c.similarity,
+                "semantic_score": c.semantic_score,
+                "lexical_score": c.lexical_score,
             }
             for c in chunks
         ],
@@ -149,7 +170,12 @@ def chat_with_tutor(
             ).fetchall()
             history = [dict(r) for r in prev]
 
-    reply = generate_tutor_reply(payload.message, mode=payload.mode, history=history)
+    reply = generate_tutor_reply(
+        payload.message,
+        mode=payload.mode,
+        history=history,
+        context=payload.context,
+    )
 
     if user:
         with db_session() as conn:
@@ -195,6 +221,8 @@ def chat_with_tutor(
     return {
         "conversation_id": conv_id,
         "llm_configured": settings.is_llm_configured,
+        "llm_provider": reply.get("llm_provider", "none"),
+        "llm_error": reply.get("llm_error"),
         "generation_mode": reply["generation_mode"],
         "content": reply["content"],
         "citations": reply["citations"],

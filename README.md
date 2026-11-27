@@ -1,57 +1,64 @@
 # QCTutor — AI-Powered Interactive Quantum Computing Learning & Simulation Platform
 
-> **Learn Quantum Computing. Build Circuits. Think Quantum.**
+> **Understand -> Visualize -> Experiment -> Practice -> Get Feedback -> Improve**
 
-QCTutor is a full-stack quantum computing educational and simulation platform featuring an IBM Quantum Composer-inspired interactive circuit studio powered by **Qiskit 2.4 & Qiskit Aer**, a **RAG-grounded AI Quantum Tutor**, 18 structured KaTeX lessons, topic quizzes, a fidelity-graded Challenge Arena, and an explainable Personalized Learning Engine.
+QCTutor is a full-stack interactive quantum computing educational and simulation platform combining beginner-first visual pedagogy, an IBM Quantum Composer-inspired Circuit Studio powered by **Qiskit 2.4 & Qiskit Aer 0.17**, a 7-experiment **Quantum Playground**, and a genuinely grounded **FAISS + FastEmbed AI Quantum Tutor** (Gemini API or local Ollama).
 
 ---
 
 ## Core Features
 
-1. **IBM Quantum Composer-Inspired Circuit Studio (`/studio`)**
-   - 23 quantum gates & operations: Single-qubit (`I`, `X`, `Y`, `Z`, `H`, `S`, `S†`, `T`, `T†`, `√X`), Parameterized (`RX`, `RY`, `RZ`, `P` with safe math expression parser for `π/2`, `π/4`, radians/degrees), Multi-qubit (`CX`, `CY`, `CZ`, `SWAP`, `CH`, `CCX` Toffoli), and Operations (`MEASURE`, `BARRIER`, `RESET`, classical feed-forward conditions).
-   - Drag-and-drop gate placement (`@dnd-kit/core`), click-to-place, move, delete, undo/redo, qubit/column controls, zoom, keyboard shortcuts (`Ctrl+Z`, `Ctrl+Y`, `Delete`, `Ctrl+Enter`).
-   - Real **Qiskit + Qiskit Aer** backend execution: exact theoretical vs. sampled probability histograms, shot count tables, complex statevector amplitudes, interactive 3D **Bloch Sphere** with partial-trace purity & entanglement detection, interactive 3D **Q-Sphere**, circuit statistics, live Qiskit Python + OpenQASM + JSON export/import, and 11 curated examples (including Quantum Teleportation, Deutsch–Jozsa, Grover's Search, QFT, and Bernstein–Vazirani).
-2. **AI Quantum Tutor & Genuine RAG (`/tutor`)**
-   - Vector-indexed Markdown knowledge base (`knowledge_base/*.md`) chunked and indexed with `scikit-learn` TF-IDF + TruncatedSVD embeddings and cosine similarity retrieval.
-   - Configurable **Google Gemini API** (`GEMINI_API_KEY`), with an honest, clearly labeled **Retrieval-Only Mode** when no API key is set.
-   - 5 explanation modes (`Beginner`, `Intermediate`, `Advanced`, `Mathematical`, `Explain with Examples`), source citations, conversation history, and "Explain This Circuit" telemetry analysis.
-3. **Interactive Learning Center (`/learning`)**
-   - 18 structured lessons with learning objectives, KaTeX equations, takeaways, practice questions, completion tracking, and **"Try in Circuit Studio"** one-click loading.
-4. **Quiz System (`/quizzes`) & Challenge Arena (`/challenges`)**
-   - 30 original multiple-choice questions across 6 topics with detailed explanations and attempt history.
-   - 8 interactive quantum challenges graded using genuine Qiskit `state_fidelity` and probability distribution checks (accepting any mathematically equivalent circuit).
-5. **Student Dashboard (`/dashboard`) & Personalized Learning Engine (`/progress`)**
-   - Real database-driven metrics, topic mastery scores, weak/strong/unexplored classification, and transparent recommendations with explicit reasons.
+1. **Beginner-Friendly Student Dashboard (`/dashboard`) & Learning Center (`/learning`)**
+   - 8-step **Beginner Learning Roadmap** guiding students cleanly from qubits through Grover's algorithm.
+   - 18 enriched lessons with an **11-section guided template**: Simple Intuition, Everyday Analogy (with caveats), Interactive Visual Experiment (`8` custom educational visualizers via `LessonVisualDispatcher`), Watch & Learn (lazy verified Qiskit/CQE YouTube embeds), Beginner/Intermediate/Advanced tabs, Key Definitions, Try-This-Circuit Studio launch, Quick Knowledge Checks, and Contextual AI Tutor prompts.
+
+2. **Quantum Playground (`/playground`)**
+   - 7 hands-on guided micro-experiments: Classical vs. Qubit, Hadamard Superposition, Real Qiskit Pauli-X Flip, Born's Rule Measurement Shot Lab, Real Qiskit RX/RY/RZ 3D Bloch Rotations, Live Entangled Bell Pair Lab, and Quantum Phase Interference (`H -> P(φ) -> H`), each with one-click Studio handoff.
+
+3. **Quantum Circuit Studio (`/studio`)**
+   - 23 quantum gates & operations across 6 categories (`Foundations`, `Superposition & Phase`, `Rotations`, `Entanglement`, `Multi-Qubit`, `Measurement & Control`).
+   - **Step-Through Circuit Execution Animation** (`Play`, `Pause`, `Prev`, `Next`, `Restart`, `0.5x/1x/2x` speed) powered by `POST /api/v1/quantum/step-trace`, highlighting the active column on `ComposerCanvas` and syncing real Qiskit probabilities and 3D Bloch vectors step-by-step (cleanly transitioning from pure statevectors to `AerSimulator` density matrices on mid-circuit measurement/reset/feed-forward).
+   - Plain-English **Beginner Result Summary**, Qiskit little-endian bitstring legend, Q-Sphere, live Qiskit/OpenQASM/JSON export, and 11 curated circuits.
+
+4. **AI Quantum Tutor & Persistent Neural RAG (`/tutor`)**
+   - Multi-format ingestion (`backend/app/rag/ingestion.py`) for `.md`, `.txt`, `.html`, and `.pdf` with math/code preservation and SHA-256 deduplication.
+   - `BAAI/bge-small-en-v1.5` (384-dim via `fastembed`) + persistent `FAISS IndexFlatIP` (`backend/data/qctutor_rag.faiss`) + gate-aware TF-IDF hybrid retrieval (`X`, `Y`, `Z`, `H`, `S`, `T` preserved) with out-of-domain threshold rejection (`generation_mode="out_of_scope"`).
+   - Configurable **Google Gemini API** or zero-cost local **Ollama (`llama3.2:1b`)**, plus honest `Retrieval-Only Mode` fallback.
+   - 6 interactive teaching modes (`Explain Simply`, `Step by Step`, `Show an Example`, `Show the Mathematics`, `Generate a Circuit`, `Quiz Me`), verified inline citations, follow-up quick actions, stop generation, and Qiskit telemetry circuit explanation.
+
+5. **Quizzes (`/quizzes`), Challenge Arena (`/challenges`), & Personalized Progress (`/progress`)**
+   - 30 beginner-clarified quiz questions with detailed answer review (`/quizzes/results/[attempt_id]`).
+   - 8 interactive challenges graded with authentic Qiskit `state_fidelity` and probability checks plus progressive hints.
 
 ---
 
 ## Technology Stack
 
-- **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, `@dnd-kit/core`, Recharts, KaTeX, Lucide React
-- **Backend:** Python 3.13, FastAPI, Uvicorn, Pydantic v2, Argon2 (`argon2-cffi`), PyJWT
+- **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, self-hosted `@fontsource/plus-jakarta-sans`, `@fontsource/inter`, `@fontsource/jetbrains-mono`, `@dnd-kit/core`, Recharts, KaTeX, Lucide React
+- **Backend:** Python 3.13, FastAPI, Uvicorn, Pydantic v2, Argon2 (`argon2-cffi`), PyJWT, `httpx`, `beautifulsoup4`, `pypdf`
 - **Quantum Simulation:** Qiskit 2.4.2, Qiskit Aer 0.17.2, NumPy, SciPy
-- **AI & RAG:** `google-genai`, `scikit-learn` (TF-IDF + TruncatedSVD cosine vector search)
-- **Database & Auth:** SQLite Local Dev Mode (zero external setup) + Supabase PostgreSQL & Row-Level Security migrations (`supabase/migrations/001_initial_schema.sql`, `supabase/seed.sql`)
+- **AI & RAG:** `google-genai`, Local Ollama (`llama3.2:1b`), `fastembed` (`BAAI/bge-small-en-v1.5`), `faiss-cpu`, `scikit-learn` TF-IDF
+- **Database & Auth:** SQLite Local Dev Mode (`backend/data/qctutor.db`) + Supabase PostgreSQL & RLS migrations (`supabase/migrations/`)
 
 ---
 
-## Installation & Local Startup
+## Quick Start
 
-### 1. Backend Setup (FastAPI + Qiskit)
+### 1. Backend (FastAPI + Qiskit + FAISS RAG)
 
 ```powershell
 cd backend
 python -m venv --system-site-packages .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 copy .env.example .env
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+.\.venv\Scripts\python.exe scripts\rebuild_rag_index.py
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-- **Backend API:** `http://localhost:8000/api/v1`
-- **Swagger Documentation:** `http://localhost:8000/docs`
+- Enable AI Tutor synthesis with either `GEMINI_API_KEY=...` in `backend/.env` OR local Ollama (`ollama pull llama3.2:1b`).
+- Swagger docs: `http://localhost:8000/docs` | Health: `http://localhost:8000/api/v1/health`
 
-### 2. Frontend Setup (Next.js)
+### 2. Frontend (Next.js)
 
 ```powershell
 cd frontend
@@ -60,54 +67,30 @@ copy .env.example .env.local
 npm run dev
 ```
 
-- **Local Web Application:** `http://localhost:3000`
-
-### 3. One-Command Startup (Windows PowerShell)
-
-```powershell
-.\scripts\start-dev.ps1
-```
-
----
-
-## Environment Variables
-
-### `backend/.env`
-- `LOCAL_DB_PATH=data/qctutor.db` — SQLite file used in local development mode
-- `JWT_SECRET=...` — Secret key for local JWT signing
-- `GEMINI_API_KEY=...` — Optional Google Gemini API key (if omitted, Tutor runs in transparent Retrieval-Only mode)
-- `GEMINI_MODEL=gemini-2.5-flash`
-- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` — Optional Supabase production credentials
-
-### `frontend/.env.local`
-- `NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1`
+- Open `http://localhost:3000`.
 
 ---
 
 ## Testing
 
 ```powershell
-# Backend Pytest suite (quantum physics, validator, auth, quizzes, challenges, RAG, personalization)
+# Backend Pytest suite (quantum, RAG benchmark, out-of-domain guard, step-trace, E2E API, DB regression)
 .\backend\.venv\Scripts\python.exe -m pytest backend\tests -v
 
-# Frontend TypeScript & Production Build
+# Frontend TypeScript, ESLint & Production Build
 cd frontend
 npm run typecheck
+npm run lint
 npm run build
 ```
 
 ---
 
-## Deployment
+## Project Documentation
 
-- **Frontend (Vercel):** Connect `frontend/`, set `NEXT_PUBLIC_API_URL` to your deployed FastAPI URL (`/api/v1`), and deploy.
-- **Backend (Render / Railway):** Use `backend/render.yaml` or `backend/Procfile`, set `JWT_SECRET`, `FRONTEND_URL`, `GEMINI_API_KEY`, and Supabase environment variables.
-- **Database (Supabase):** Run `supabase/migrations/001_initial_schema.sql` followed by `supabase/seed.sql` in the Supabase SQL Editor.
-
----
-
-## Troubleshooting
-
-- **Tutor shows "Retrieval-Only Mode":** Add a valid `GEMINI_API_KEY` to `backend/.env` and restart Uvicorn.
-- **CORS error in browser:** Ensure `FRONTEND_URL` / `CORS_ORIGINS` in `backend/.env` includes `http://localhost:3000`.
-- **Port already in use:** Stop existing processes on ports `3000` or `8000` before restarting.
+- [RAG Diagnostics Report](file:///c:/Users/raksh/Desktop/Qcmini/RAG_DIAGNOSTICS.md)
+- [RAG System Architecture](file:///c:/Users/raksh/Desktop/Qcmini/RAG_ARCHITECTURE.md)
+- [Knowledge Base Maintenance Guide](file:///c:/Users/raksh/Desktop/Qcmini/KNOWLEDGE_BASE_GUIDE.md)
+- [Quantum Simulator & Step-Trace Guide](file:///c:/Users/raksh/Desktop/Qcmini/QUANTUM_SIMULATOR_GUIDE.md)
+- [Verification & Test Report](file:///c:/Users/raksh/Desktop/Qcmini/TEST_REPORT.md)
+- [Improvement Plan](file:///c:/Users/raksh/Desktop/Qcmini/IMPROVEMENT_PLAN.md) & [Tasks Checklist](file:///c:/Users/raksh/Desktop/Qcmini/IMPROVEMENT_TASKS.md)

@@ -130,9 +130,9 @@ def recalculate_user_mastery_and_recommendations(user_id: str) -> Dict[str, Any]
                     {
                         "topic_id": tid,
                         "recommendation_type": "review_lesson",
-                        "title": f"Review {topic['title']}",
-                        "message": f"You scored {latest_quiz:.0f}% on your latest {topic['title']} quiz. Review {first_incomplete_lesson['title']} and practice hands-on circuits.",
-                        "reason": f"Quiz accuracy ({latest_quiz:.0f}%) is below the 60% proficiency threshold in {topic['title']}.",
+                        "title": f"Let's Practice {topic['title']} Again",
+                        "message": f"Let's strengthen your {topic['title']} skills together! A quick look at '{first_incomplete_lesson['title']}' and an interactive experiment will make these ideas click.",
+                        "reason": f"Your latest quiz score in {topic['title']} was {latest_quiz:.0f}% (below our 60% comfort milestone).",
                         "target_url": f"/learning/{first_incomplete_lesson['slug']}",
                         "priority": 1,
                     }
@@ -142,9 +142,9 @@ def recalculate_user_mastery_and_recommendations(user_id: str) -> Dict[str, Any]
                     {
                         "topic_id": tid,
                         "recommendation_type": "take_quiz",
-                        "title": f"Test Mastery: {topic['title']} Quiz",
-                        "message": f"You finished all lessons in {topic['title']}. Take the topic quiz to validate retention.",
-                        "reason": f"100% of lessons completed in {topic['title']}, 0 quiz attempts recorded.",
+                        "title": f"Ready for Your {topic['title']} Quiz!",
+                        "message": f"Great job completing every lesson in {topic['title']}! Try the short topic quiz to check what stuck.",
+                        "reason": f"You finished 100% of lessons in {topic['title']} and haven't taken this quiz yet.",
                         "target_url": f"/quizzes/{topic['slug']}",
                         "priority": 2,
                     }
@@ -154,9 +154,9 @@ def recalculate_user_mastery_and_recommendations(user_id: str) -> Dict[str, Any]
                     {
                         "topic_id": tid,
                         "recommendation_type": "solve_challenge",
-                        "title": f"Circuit Challenge: {first_unpassed_challenge['title']}",
-                        "message": f"Apply your {topic['title']} skills by building the circuit in Challenge Arena.",
-                        "reason": f"Active progress in {topic['title']}, with uncompleted hands-on challenge '{first_unpassed_challenge['title']}'.",
+                        "title": f"Try Hands-On Puzzle: {first_unpassed_challenge['title']}",
+                        "message": f"Put your {topic['title']} knowledge into action by building a real quantum circuit in the Challenge Arena.",
+                        "reason": f"You're making steady progress in {topic['title']} and haven't solved '{first_unpassed_challenge['title']}' yet.",
                         "target_url": f"/challenges/{first_unpassed_challenge['slug']}",
                         "priority": 3,
                     }
@@ -169,9 +169,9 @@ def recalculate_user_mastery_and_recommendations(user_id: str) -> Dict[str, Any]
                 {
                     "topic_id": next_lesson["topic_id"],
                     "recommendation_type": "next_lesson",
-                    "title": f"Next Lesson: {next_lesson['title']}",
-                    "message": f"Continue the structured quantum curriculum with '{next_lesson['title']}'.",
-                    "reason": "Next sequential lesson in your active learning path.",
+                    "title": f"Continue Learning: {next_lesson['title']}",
+                    "message": f"Your next bite-sized step is '{next_lesson['title']}', featuring an interactive visualization and analogy.",
+                    "reason": "Next sequential lesson in your learning path.",
                     "target_url": f"/learning/{next_lesson['slug']}",
                     "priority": 2 if recommendations else 1,
                 }
@@ -182,10 +182,10 @@ def recalculate_user_mastery_and_recommendations(user_id: str) -> Dict[str, Any]
                 {
                     "topic_id": None,
                     "recommendation_type": "explore_simulator",
-                    "title": "Run Your First Qiskit Simulation",
-                    "message": "Open Quantum Circuit Studio, drag an H gate onto q0, and inspect live Qiskit Aer probabilities and the Bloch sphere.",
-                    "reason": "No circuit simulation runs recorded yet on your account.",
-                    "target_url": "/studio",
+                    "title": "Experiment in Quantum Circuit Studio",
+                    "message": "Open the Quantum Playground or Circuit Studio, drop an H gate onto q0, and watch the probabilities split 50/50!",
+                    "reason": "No saved circuit simulation runs recorded yet on your account.",
+                    "target_url": "/playground",
                     "priority": 2,
                 }
             )
