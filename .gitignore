@@ -1,0 +1,30 @@
+# Dependencies & Build Artifacts
+node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+backend/.venv/
+backend/__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env.local
+*.db
+*.sqlite
+*.sqlite3
+backend/data/*.db
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

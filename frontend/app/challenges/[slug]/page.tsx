@@ -1,0 +1,194 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { ArrowLeft, CheckCircle2, Lightbulb, Trophy, XCircle } from "lucide-react";
+import { CircuitStudioWorkspace } from "@/components/circuit-composer/CircuitStudioWorkspace";
+import { AppShell } from "@/components/layout/AppShell";
+import { useAuth } from "@/components/ui/AuthProvider";
+import { apiRequest } from "@/lib/api";
+import { ChallengeItem, CircuitDefinition } from "@/types/quantum";
+
+export default function ChallengeDetailPage() {
+  const params = useParams<{ slug: string }>();
+  const router = useRouter();
+  const { user } = useAuth();
+
+  const [challenge, setChallenge] = useState<ChallengeItem | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [showHints, setShowHints] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    passed: boolean;
+    score: number;
+    fidelity: number;
+    feedback: string;
+    solution_explanation?: string | null;
+  } | null>(null);
+
+  const loadChallenge = () => {
+    if (!params?.slug) return;
+    apiRequest<{ challenge: ChallengeItem }>(`/challenges/${params.slug}`)
+      .then((res) => setChallenge(res.challenge))
+      .catch(() => setChallenge(null))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadChallenge();
+  }, [params?.slug]);
+
+  const handleSubmitSolution = async (circuit: CircuitDefinition) => {
+    if (!challenge) return;
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await apiRequest<{
+        passed: boolean;
+        score: number;
+        fidelity: number;
+        feedback: string;
+        solution_explanation?: string | null;
+      }>(`/challenges/${challenge.slug}/submit`, {
+        method: "POST",
+        body: JSON.stringify(circuit),
+      });
+      setFeedback(res);
+      loadChallenge();
+    } catch (err) {
+      setFeedback({
+        passed: false,
+        score: 0,
+        fidelity: 0,
+        feedback: (err as Error).message,
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <AppShell
+      title={challenge?.title || "Challenge Arena"}
+      subtitle={challenge ? `${challenge.topic_title} • ${challenge.difficulty} • ${challenge.num_qubits} qubit(s)` : ""}
+      actions={
+        <Link
+          href="/challenges"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold dark:border-navy-700"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> All Challenges
+        </Link>
+      }
+      fullBleed
+    >
+      {loading ? (
+        <div className="p-10 text-center text-sm text-slate-500">Loading challenge workspace...</div>
+      ) : !challenge ? (
+        <div className="p-10 text-center text-sm text-slate-500">Challenge not found.</div>
+      ) : (
+        <div className="p-3 sm:p-5 space-y-4">
+          {/* Problem Brief Banner */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1 max-w-3xl">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
+                  <Trophy className="h-4 w-4" />
+                  <span>{challenge.difficulty} Challenge</span>
+                  {challenge.passed && (
+                    <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-emerald-400">
+                      Solved
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-slate-700 dark:text-slate-200">{challenge.problem_statement}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <strong>Objective:</strong> {challenge.learning_objective} • <strong>Expected:</strong>{" "}
+                  {challenge.expected_result_description}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowHints((h) => !h)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-400"
+              >
+                <Lightbulb className="h-3.5 w-3.5" />
+                {showHints ? "Hide Hints" : `Show Hints (${challenge.hints.length})`}
+              </button>
+            </div>
+
+            {showHints && (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs space-y-1">
+                {challenge.hints.map((h, i) => (
+                  <div key={i}>
+                    <strong>Hint {i + 1}:</strong> {h}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {feedback && (
+              <div
+                className={`rounded-xl border p-4 text-xs space-y-1.5 ${
+                  feedback.passed
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                    : "border-rose-500/40 bg-rose-500/10 text-rose-400"
+                }`}
+              >
+                <div className="flex items-center gap-2 text-sm font-bold">
+                  {feedback.passed ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+                  {feedback.passed
+                    ? `Challenge Passed! Score: ${feedback.score}/100 (Fidelity ${(feedback.fidelity * 100).toFixed(2)}%)`
+                    : `Not Solved Yet — Score: ${feedback.score}/100`}
+                </div>
+                <p>{feedback.feedback}</p>
+                {feedback.solution_explanation && (
+                  <p className="pt-1 text-slate-200">
+                    <strong>Solution Explanation:</strong> {feedback.solution_explanation}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Embedded Interactive Circuit Studio */}
+          <CircuitStudioWorkspace
+            initialCircuit={challenge.starter_circuit}
+            mode="challenge"
+            lockedQubits
+            onSubmitChallenge={handleSubmitSolution}
+            challengeSubmitting={submitting}
+          />
+
+          {/* Attempt History */}
+          {challenge.attempts && challenge.attempts.length > 0 && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900">
+              <h3 className="text-sm font-bold mb-3">Your Submission History</h3>
+              <div className="space-y-2">
+                {challenge.attempts.map((a) => (
+                  <div
+                    key={a.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3 text-xs dark:border-navy-800"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className={`font-bold ${a.passed ? "text-emerald-400" : "text-rose-400"}`}>
+                        {a.passed ? "PASS" : "RETRY"}
+                      </span>
+                      <span className="font-mono">Score: {a.score}</span>
+                      <span className="font-mono text-slate-400">Fidelity: {(a.fidelity * 100).toFixed(1)}%</span>
+                    </div>
+                    <span className="text-slate-400">{new Date(a.created_at).toLocaleString()}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </AppShell>
+  );
+}
