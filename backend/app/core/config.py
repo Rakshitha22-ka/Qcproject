@@ -3,15 +3,33 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List
+from typing import List, Tuple
 
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parents[2]
-load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR / ".env", override=False)
+
+_PLACEHOLDER_KEYS = {
+    "",
+    "your_gemini_api_key_here",
+    "paste_your_gemini_api_key_here",
+    "your-api-key",
+    "changeme",
+}
+
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_GEMINI_FALLBACK_MODELS: Tuple[str, ...] = (
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3.6-flash",
+    "gemini-3.8-flash",
+    "gemini-3.7-flash",
+    "gemini-3.5-flash",
+)
 
 
-@dataclass(frozen=True)
+@dataclass
 class Settings:
     app_name: str = "QCTutor API"
     app_version: str = "2.0.0"
@@ -27,10 +45,17 @@ class Settings:
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = int(os.getenv("JWT_EXPIRE_MINUTES", "1440"))
 
-    # LLM / AI Tutor Providers
-    llm_provider: str = os.getenv("LLM_PROVIDER", "auto").strip().lower()
+    # LLM / AI Tutor Providers (Gemini API default; Ollama optional offline fallback)
+    llm_provider: str = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "").strip()
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    gemini_model: str = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip()
+    gemini_fallback_models_raw: str = os.getenv(
+        "GEMINI_FALLBACK_MODELS",
+        ",".join(DEFAULT_GEMINI_FALLBACK_MODELS),
+    ).strip()
+    gemini_timeout: float = float(os.getenv("GEMINI_TIMEOUT", "30"))
+    gemini_max_retries: int = int(os.getenv("GEMINI_MAX_RETRIES", "2"))
+
     ollama_base_url: str = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").strip().rstrip("/")
     ollama_model: str = os.getenv("OLLAMA_MODEL", "llama3.2:1b").strip()
     ollama_timeout: float = float(os.getenv("OLLAMA_TIMEOUT", "90"))
@@ -71,6 +96,11 @@ class Settings:
         return origins
 
     @property
+    def gemini_fallback_models(self) -> Tuple[str, ...]:
+        items = [m.strip() for m in self.gemini_fallback_models_raw.split(",") if m.strip()]
+        return tuple(items) if items else DEFAULT_GEMINI_FALLBACK_MODELS
+
+    @property
     def is_supabase_configured(self) -> bool:
         return bool(self.supabase_url and (self.supabase_service_role_key or self.supabase_anon_key))
 
@@ -80,11 +110,18 @@ class Settings:
 
     @property
     def is_gemini_configured(self) -> bool:
-        return bool(self.gemini_api_key)
+        key = self.gemini_api_key.strip()
+        return bool(key) and key.lower() not in _PLACEHOLDER_KEYS
 
     @property
     def is_llm_configured(self) -> bool:
-        return self.is_gemini_configured or self.llm_provider in ("auto", "ollama")
+        if self.llm_provider == "none":
+            return False
+        if self.llm_provider == "gemini":
+            return self.is_gemini_configured
+        if self.llm_provider == "ollama":
+            return True
+        return self.is_gemini_configured
 
 
 settings = Settings()

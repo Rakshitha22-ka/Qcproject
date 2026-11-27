@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Atom, FlaskConical, RefreshCw } from "lucide-react";
+import { Atom, ChevronDown, FlaskConical, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { BlochSphere3D } from "@/components/visualizations/BlochSphere3D";
 import { ClassicalVsQubitWidget } from "@/components/visualizations/educational/ClassicalVsQubitWidget";
@@ -14,27 +15,25 @@ import { apiRequest } from "@/lib/api";
 import { CircuitDefinition, SimulationResponse } from "@/types/quantum";
 
 const EXPERIMENTS = [
-  { id: 1, title: "1. Meet Your First Qubit", objective: "Compare a classical 0/1 switch against a continuous quantum qubit blend." },
-  { id: 2, title: "2. Create Superposition", objective: "Apply Hadamard (H) once to get 50/50 probabilities, then twice to interfere back to |0⟩." },
-  { id: 3, title: "3. Flip a Qubit (X Gate)", objective: "Use real Qiskit simulation to observe Pauli-X flipping |0⟩ → |1⟩." },
-  { id: 4, title: "4. Explore Quantum Measurement", objective: "Fire single and batched shots to see random collapse converge toward Born's rule." },
-  { id: 5, title: "5. Rotate a Qubit (RX / RY / RZ)", objective: "Steer a qubit smoothly around the 3D Bloch sphere using real Qiskit rotations." },
-  { id: 6, title: "6. Create Entanglement", objective: "Build a real 2-qubit Bell state with H + CNOT and test correlated measurements." },
-  { id: 7, title: "7. Explore Quantum Interference", objective: "Control relative phase φ inside H → P(φ) → H to steer destructive cancellation." },
+  { id: 1, title: "1. Meet Your First Qubit", objective: "Compare a regular 0/1 light switch against a blendable quantum bit." },
+  { id: 2, title: "2. Create Superposition", objective: "Put a qubit into a 50/50 split with H, then see two H gates return |0⟩." },
+  { id: 3, title: "3. Flip a Qubit (X Gate)", objective: "Use Qiskit to flip a qubit between |0⟩ and |1⟩." },
+  { id: 4, title: "4. Explore Measurement", objective: "Measure one shot at a time or many shots to see randomness average out." },
+  { id: 5, title: "5. Rotate a Qubit", objective: "Tilt a qubit smoothly on the 3D sphere and watch its odds change." },
+  { id: 6, title: "6. Create Entanglement", objective: "Link two qubits together so their measurements always agree." },
+  { id: 7, title: "7. Explore Interference", objective: "Adjust phase between two Hadamards to steer which outcome cancels out." },
 ];
 
 export default function QuantumPlaygroundPage() {
   const router = useRouter();
   const [activeId, setActiveId] = useState(1);
 
-  // State for Experiment 3 (Flip a Qubit via real Qiskit)
   const [flipCount, setFlipCount] = useState(0);
   const [flipSim, setFlipSim] = useState<SimulationResponse | null>(null);
 
-  // State for Experiment 5 (RX / RY / RZ real Qiskit Bloch rotations)
   const [rxDeg, setRxDeg] = useState(0);
   const [ryDeg, setRyDeg] = useState(60);
-  const [rzDeg, setRzDeg] = useState(45);
+  const [rzDeg, setRzDeg] = useState(0);
   const [rotSim, setRotSim] = useState<SimulationResponse | null>(null);
 
   const openCircuitInStudio = (circ: CircuitDefinition) => {
@@ -84,38 +83,57 @@ export default function QuantumPlaygroundPage() {
 
   return (
     <AppShell
-      title="Quantum Playground"
-      subtitle="7 interactive beginner experiments backed by QCTutor's real Qiskit simulation engine"
+      title="Learn"
+      subtitle="Try bite-sized interactive experiments powered by Qiskit"
+      actions={
+        <div className="flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-1 dark:border-slate-700 dark:bg-slate-800">
+          <Link
+            href="/learning"
+            className="rounded-md px-3 py-1.5 text-[13px] font-medium text-[#64748B] hover:text-[#0F172A] dark:text-slate-300 dark:hover:text-white"
+          >
+            Lessons
+          </Link>
+          <Link
+            href="/playground"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#4F46E5] px-3 py-1.5 text-[13px] font-semibold text-white"
+          >
+            <FlaskConical className="h-3.5 w-3.5" /> Playground
+          </Link>
+        </div>
+      }
     >
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Experiment Picker */}
+        {/* Clean Experiment Selector */}
         <aside className="lg:col-span-4 space-y-2">
           {EXPERIMENTS.map((exp) => (
             <button
               key={exp.id}
               type="button"
               onClick={() => setActiveId(exp.id)}
-              className={`w-full rounded-2xl border p-4 text-left transition ${
+              className={`w-full rounded-xl border p-4 text-left transition-colors ${
                 activeId === exp.id
-                  ? "border-sky-500 bg-sky-500/10 shadow"
-                  : "border-slate-200 bg-white hover:border-sky-400 dark:border-navy-800 dark:bg-navy-900"
+                  ? "border-[#4F46E5] bg-[#EEF2FF] dark:bg-indigo-500/15"
+                  : "border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#4F46E5]/60 dark:border-slate-800 dark:bg-slate-900"
               }`}
             >
-              <div className="flex items-center gap-2 text-sm font-bold">
-                <FlaskConical className={`h-4 w-4 ${activeId === exp.id ? "text-sky-400" : "text-slate-400"}`} />
+              <div
+                className={`text-[15px] font-semibold ${
+                  activeId === exp.id ? "text-[#4F46E5] dark:text-indigo-300" : "text-[#0F172A] dark:text-white"
+                }`}
+              >
                 {exp.title}
               </div>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{exp.objective}</p>
+              <p className="mt-1 text-[13px] text-[#64748B] dark:text-slate-400">{exp.objective}</p>
             </button>
           ))}
         </aside>
 
         {/* Active Experiment Stage */}
         <section className="lg:col-span-8 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 dark:border-slate-800 dark:bg-slate-900">
             <div>
-              <h2 className="text-lg font-bold">{activeExp.title}</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-300">{activeExp.objective}</p>
+              <h2 className="text-[20px] font-semibold text-[#0F172A] dark:text-white">{activeExp.title}</h2>
+              <p className="mt-0.5 text-[14px] text-[#64748B] dark:text-slate-300">{activeExp.objective}</p>
             </div>
             <button
               type="button"
@@ -168,7 +186,7 @@ export default function QuantumPlaygroundPage() {
                   });
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-sky-500"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#4F46E5] px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-indigo-700"
             >
               <Atom className="h-4 w-4" /> Open in Circuit Studio
             </button>
@@ -178,45 +196,48 @@ export default function QuantumPlaygroundPage() {
           {activeId === 2 && <SuperpositionExperimentWidget />}
 
           {activeId === 3 && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900 space-y-4">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 dark:border-slate-800 dark:bg-slate-900 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h4 className="text-sm font-bold">Flip a Qubit with Qiskit Pauli-X</h4>
-                  <p className="text-xs text-slate-500">Click &ldquo;Add X Gate&rdquo; to execute real Qiskit simulations with 0, 1, 2, or 3 sequential X gates!</p>
+                  <h3 className="text-[16px] font-semibold text-[#0F172A] dark:text-white">
+                    Flip a Qubit Using Qiskit
+                  </h3>
+                  <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                    Each X gate flips the qubit between 0 and 1. Try clicking multiple times.
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => runRealXFlip(0)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs dark:border-navy-700"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-[13px] font-medium hover:bg-slate-50 dark:border-slate-700"
                 >
                   <RefreshCw className="h-3.5 w-3.5" /> Reset
                 </button>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => runRealXFlip(flipCount + 1)}
-                  className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-500"
-                >
-                  Apply Pauli-X ({flipCount} applied)
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-center text-xs">
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-navy-800 dark:bg-navy-950">
-                  <div className="font-mono text-sky-400 font-bold">P(|0⟩)</div>
-                  <div className="mt-1 text-xl font-mono font-bold">
-                    {(((flipSim?.theoretical_probabilities["0"] ?? 1) * 100)).toFixed(0)}%
+              <button
+                type="button"
+                onClick={() => runRealXFlip(flipCount + 1)}
+                className="rounded-lg bg-[#4F46E5] px-4 py-2 text-[14px] font-semibold text-white hover:bg-indigo-700"
+              >
+                Apply X Gate ({flipCount} applied)
+              </button>
+              <div className="grid grid-cols-2 gap-3 text-center">
+                <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
+                  <div className="font-mono text-[13px] font-semibold text-[#64748B]">Chance of |0⟩</div>
+                  <div className="mt-1 font-mono text-[22px] font-bold text-[#4F46E5] dark:text-indigo-400">
+                    {((flipSim?.theoretical_probabilities["0"] ?? 1) * 100).toFixed(0)}%
                   </div>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-navy-800 dark:bg-navy-950">
-                  <div className="font-mono text-violet-400 font-bold">P(|1⟩)</div>
-                  <div className="mt-1 text-xl font-mono font-bold">
-                    {(((flipSim?.theoretical_probabilities["1"] ?? 0) * 100)).toFixed(0)}%
+                <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
+                  <div className="font-mono text-[13px] font-semibold text-[#64748B]">Chance of |1⟩</div>
+                  <div className="mt-1 font-mono text-[22px] font-bold text-[#16A34A]">
+                    {((flipSim?.theoretical_probabilities["1"] ?? 0) * 100).toFixed(0)}%
                   </div>
                 </div>
               </div>
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300">
-                <strong>Key Takeaway:</strong> {flipSim?.beginner_explanation || "An odd number of X gates gives |1⟩; an even number cancels out back to |0⟩ (X² = I)!"}
+              <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-[14px] text-[#0F172A] dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-200">
+                <strong>What happened:</strong>{" "}
+                {flipSim?.beginner_explanation || "Starting at |0⟩, an odd number of X flips gives |1⟩ while an even number brings it back to |0⟩."}
               </div>
             </div>
           )}
@@ -224,45 +245,81 @@ export default function QuantumPlaygroundPage() {
           {activeId === 4 && <MeasurementLabWidget />}
 
           {activeId === 5 && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900 space-y-4">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 dark:border-slate-800 dark:bg-slate-900 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-sm font-bold">Continuous RX / RY / RZ Qiskit Rotation Lab</h4>
-                  <p className="text-xs text-slate-500">Adjust the three rotation sliders and simulate live on Qiskit Aer.</p>
+                  <h3 className="text-[16px] font-semibold text-[#0F172A] dark:text-white">
+                    Tilt a Qubit on the Sphere
+                  </h3>
+                  <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                    Slide the tilt control and run Qiskit to see how rotation shifts the odds.
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => runRealRotation(0, 0, 0)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs dark:border-navy-700"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-[13px] font-medium hover:bg-slate-50 dark:border-slate-700"
                 >
                   <RefreshCw className="h-3.5 w-3.5" /> Reset
                 </button>
               </div>
               <div className="grid gap-5 md:grid-cols-12 items-center">
-                <div className="md:col-span-6 space-y-3 text-xs">
+                <div className="md:col-span-6 space-y-4">
                   <div>
-                    <div className="flex justify-between font-semibold mb-1">
-                      <span>RX({rxDeg}°)</span>
-                      <span className="font-mono text-sky-400">{rxDeg}°</span>
+                    <div className="flex justify-between text-[14px] font-medium mb-1">
+                      <span>Vertical Tilt (RY Angle)</span>
+                      <span className="font-mono text-[#4F46E5]">{ryDeg}°</span>
                     </div>
-                    <input type="range" min={0} max={360} value={rxDeg} onChange={(e) => runRealRotation(Number(e.target.value), ryDeg, rzDeg)} className="w-full accent-sky-500" />
+                    <input
+                      type="range"
+                      min={0}
+                      max={360}
+                      value={ryDeg}
+                      onChange={(e) => runRealRotation(rxDeg, Number(e.target.value), rzDeg)}
+                      aria-label="Vertical qubit tilt angle RY"
+                      className="w-full accent-[#4F46E5]"
+                    />
                   </div>
-                  <div>
-                    <div className="flex justify-between font-semibold mb-1">
-                      <span>RY({ryDeg}°)</span>
-                      <span className="font-mono text-amber-400">{ryDeg}°</span>
+
+                  <details className="rounded-lg border border-[#E2E8F0] dark:border-slate-800">
+                    <summary className="flex cursor-pointer items-center justify-between px-3 py-2 text-[13px] font-medium text-[#64748B]">
+                      <span>Advanced Controls (RX & RZ Axes)</span>
+                      <ChevronDown className="h-4 w-4" />
+                    </summary>
+                    <div className="space-y-3 border-t border-[#E2E8F0] p-3 text-[13px] dark:border-slate-800">
+                      <div>
+                        <div className="flex justify-between mb-1">
+                          <span>RX({rxDeg}°)</span>
+                          <span className="font-mono text-[#4F46E5]">{rxDeg}°</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={360}
+                          value={rxDeg}
+                          onChange={(e) => runRealRotation(Number(e.target.value), ryDeg, rzDeg)}
+                          className="w-full accent-[#4F46E5]"
+                        />
+                      </div>
+                      <div>
+                        <div className="flex justify-between mb-1">
+                          <span>RZ({rzDeg}°)</span>
+                          <span className="font-mono text-[#4F46E5]">{rzDeg}°</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={360}
+                          value={rzDeg}
+                          onChange={(e) => runRealRotation(rxDeg, ryDeg, Number(e.target.value))}
+                          className="w-full accent-[#4F46E5]"
+                        />
+                      </div>
                     </div>
-                    <input type="range" min={0} max={360} value={ryDeg} onChange={(e) => runRealRotation(rxDeg, Number(e.target.value), rzDeg)} className="w-full accent-amber-500" />
-                  </div>
-                  <div>
-                    <div className="flex justify-between font-semibold mb-1">
-                      <span>RZ({rzDeg}°)</span>
-                      <span className="font-mono text-purple-400">{rzDeg}°</span>
-                    </div>
-                    <input type="range" min={0} max={360} value={rzDeg} onChange={(e) => runRealRotation(rxDeg, ryDeg, Number(e.target.value))} className="w-full accent-purple-500" />
-                  </div>
+                  </details>
+
                   {rotSim && (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-navy-800 dark:bg-navy-950 font-mono">
+                    <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[13px] font-mono dark:border-slate-800 dark:bg-slate-800/60">
                       P(0) = {((rotSim.theoretical_probabilities["0"] || 0) * 100).toFixed(1)}% • P(1) ={" "}
                       {((rotSim.theoretical_probabilities["1"] || 0) * 100).toFixed(1)}%
                     </div>

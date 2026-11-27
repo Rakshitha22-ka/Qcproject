@@ -80,14 +80,14 @@ export default function ChallengeDetailPage() {
           {challenge && (
             <Link
               href={`/tutor?challenge=${encodeURIComponent(challenge.title)}&prompt=${encodeURIComponent(`Give me a gentle hint without spoiling the full solution for ${challenge.title}: ${challenge.problem_statement}`)}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-500/40 bg-violet-500/10 px-3 py-1.5 text-xs font-semibold text-violet-400"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#EEF2FF] px-3 py-1.5 text-[13px] font-semibold text-[#4F46E5] dark:bg-indigo-500/15 dark:text-indigo-300"
             >
               <Bot className="h-3.5 w-3.5" /> Ask AI Tutor
             </Link>
           )}
           <Link
-            href="/challenges"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold dark:border-navy-700"
+            href="/practice?tab=challenges"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-[13px] font-medium dark:border-slate-700"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> All Challenges
           </Link>
@@ -96,28 +96,28 @@ export default function ChallengeDetailPage() {
       fullBleed
     >
       {loading ? (
-        <div className="p-10 text-center text-sm text-slate-500">Loading challenge workspace...</div>
+        <div className="p-10 text-center text-[15px] text-[#64748B]">Loading challenge workspace...</div>
       ) : !challenge ? (
-        <div className="p-10 text-center text-sm text-slate-500">Challenge not found.</div>
+        <div className="p-10 text-center text-[15px] text-[#64748B]">Challenge not found.</div>
       ) : (
-        <div className="p-3 sm:p-5 space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900 space-y-3">
+        <div className="p-4 sm:p-6 space-y-4">
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 dark:border-slate-800 dark:bg-slate-900 space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1.5 max-w-3xl">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
+                <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-[#4F46E5]">
                   <Trophy className="h-4 w-4" />
                   <span>{challenge.difficulty} Challenge</span>
                   {challenge.passed && (
-                    <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-emerald-400">
+                    <span className="rounded-full bg-[#16A34A]/15 px-2.5 py-0.5 text-[#16A34A]">
                       Solved
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                <p className="text-[15px] text-[#0F172A] dark:text-slate-200 leading-relaxed">
                   {challenge.problem_statement}
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  <strong>Learning Objective:</strong> {challenge.learning_objective} • <strong>Expected Result:</strong>{" "}
+                <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+                  <strong>Goal:</strong> {challenge.learning_objective} • <strong>Target:</strong>{" "}
                   {challenge.expected_result_description}
                 </p>
               </div>
@@ -127,17 +127,17 @@ export default function ChallengeDetailPage() {
                   <button
                     type="button"
                     onClick={() => setRevealedHints((h) => h + 1)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-400"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-[13px] font-semibold text-[#4F46E5] hover:border-[#4F46E5] dark:border-slate-700 dark:bg-slate-800"
                   >
                     <Lightbulb className="h-3.5 w-3.5" />
-                    Reveal Hint {revealedHints + 1}/{challenge.hints.length}
+                    Show Hint {revealedHints + 1}/{challenge.hints.length}
                   </button>
                 )}
               </div>
             </div>
 
             {revealedHints > 0 && (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs space-y-1">
+              <div className="rounded-lg border border-[#E2E8F0] bg-[#EEF2FF]/60 p-3 text-[13px] text-[#0F172A] dark:border-slate-700 dark:bg-indigo-500/10 dark:text-slate-200 space-y-1">
                 {challenge.hints.slice(0, revealedHints).map((h, i) => (
                   <div key={i}>
                     <strong>Hint {i + 1}:</strong> {h}
@@ -148,22 +148,22 @@ export default function ChallengeDetailPage() {
 
             {feedback && (
               <div
-                className={`rounded-xl border p-4 text-xs space-y-1.5 ${
+                className={`rounded-lg border p-4 text-[13px] space-y-1.5 ${
                   feedback.passed
-                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                    : "border-rose-500/40 bg-rose-500/10 text-rose-400"
+                    ? "border-[#16A34A]/40 bg-[#16A34A]/10 text-[#16A34A]"
+                    : "border-[#DC2626]/40 bg-[#DC2626]/5 text-[#DC2626]"
                 }`}
               >
-                <div className="flex items-center gap-2 text-sm font-bold">
+                <div className="flex items-center gap-2 text-[15px] font-semibold">
                   {feedback.passed ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
                   {feedback.passed
-                    ? `Challenge Passed! Score: ${feedback.score}/100 (Fidelity ${(feedback.fidelity * 100).toFixed(2)}%)`
+                    ? `Challenge Passed! Score: ${feedback.score}/100 (Fidelity ${(feedback.fidelity * 100).toFixed(1)}%)`
                     : `Not Solved Yet — Score: ${feedback.score}/100`}
                 </div>
                 <p>{feedback.feedback}</p>
                 {feedback.solution_explanation && (
-                  <p className="pt-1 text-slate-200">
-                    <strong>Solution Explanation:</strong> {feedback.solution_explanation}
+                  <p className="pt-1 text-[#0F172A] dark:text-slate-200">
+                    <strong>Explanation:</strong> {feedback.solution_explanation}
                   </p>
                 )}
               </div>
@@ -179,22 +179,22 @@ export default function ChallengeDetailPage() {
           />
 
           {challenge.attempts && challenge.attempts.length > 0 && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900">
-              <h3 className="text-sm font-bold mb-3">Your Submission History</h3>
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 dark:border-slate-800 dark:bg-slate-900">
+              <h3 className="text-[15px] font-semibold mb-3">Submission History</h3>
               <div className="space-y-2">
                 {challenge.attempts.map((a) => (
                   <div
                     key={a.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3 text-xs dark:border-navy-800"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] p-3 text-[13px] dark:border-slate-800"
                   >
                     <div className="flex items-center gap-2">
-                      <span className={`font-bold ${a.passed ? "text-emerald-400" : "text-rose-400"}`}>
+                      <span className={`font-semibold ${a.passed ? "text-[#16A34A]" : "text-[#DC2626]"}`}>
                         {a.passed ? "PASS" : "RETRY"}
                       </span>
                       <span className="font-mono">Score: {a.score}</span>
-                      <span className="font-mono text-slate-400">Fidelity: {(a.fidelity * 100).toFixed(1)}%</span>
+                      <span className="font-mono text-[#64748B]">Fidelity: {(a.fidelity * 100).toFixed(1)}%</span>
                     </div>
-                    <span className="text-slate-400">{new Date(a.created_at).toLocaleString()}</span>
+                    <span className="text-[#64748B]">{new Date(a.created_at).toLocaleString()}</span>
                   </div>
                 ))}
               </div>

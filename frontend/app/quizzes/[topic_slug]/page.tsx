@@ -90,34 +90,34 @@ export default function QuizRunnerPage() {
             <option value="intermediate">Intermediate Only</option>
           </select>
           <Link
-            href="/quizzes"
-            className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold dark:border-navy-700"
+            href="/practice"
+            className="rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-[13px] font-medium text-[#0F172A] hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
           >
-            Back
+            Back to Practice
           </Link>
         </div>
       }
     >
       {loading ? (
-        <div className="py-12 text-center text-sm text-slate-500">Loading questions...</div>
+        <div className="py-12 text-center text-[15px] text-[#64748B]">Loading questions...</div>
       ) : questions.length === 0 ? (
-        <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-navy-800 dark:bg-navy-900">
-          <p className="text-sm text-slate-500">No questions match this difficulty filter. Try &ldquo;All Difficulties&rdquo;.</p>
+        <div className="mx-auto max-w-xl rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-[15px] text-[#64748B]">No questions match this difficulty filter. Try &ldquo;All Difficulties&rdquo;.</p>
         </div>
       ) : (
         <div className="mx-auto max-w-3xl space-y-5">
           {/* Progress Header */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-navy-800 dark:bg-navy-900">
-            <div className="flex items-center justify-between text-xs mb-2">
-              <span className="font-semibold">
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between text-[13px] mb-2">
+              <span className="font-semibold text-[#0F172A] dark:text-white">
                 Question {currentIdx + 1} of {questions.length}
               </span>
-              <span className="font-mono text-sky-500">
+              <span className="font-mono font-semibold text-[#4F46E5]">
                 {answeredCount}/{questions.length} answered ({progressPct}%)
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-navy-800">
-              <div className="h-full bg-sky-500 transition-all" style={{ width: `${progressPct}%` }} />
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+              <div className="h-full bg-[#4F46E5] transition-all" style={{ width: `${progressPct}%` }} />
             </div>
 
             <div className="mt-3 flex flex-wrap gap-1.5">
@@ -128,10 +128,10 @@ export default function QuizRunnerPage() {
                   onClick={() => setCurrentIdx(idx)}
                   className={`h-7 w-7 rounded-lg font-mono text-xs font-bold transition ${
                     idx === currentIdx
-                      ? "bg-sky-600 text-white"
+                      ? "bg-[#4F46E5] text-white"
                       : answers[q.id] !== undefined
-                      ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
-                      : "border border-slate-200 text-slate-500 dark:border-navy-700"
+                      ? "bg-[#16A34A]/15 text-[#16A34A] border border-[#16A34A]/40"
+                      : "border border-[#E2E8F0] text-[#64748B] dark:border-slate-700"
                   }`}
                 >
                   {idx + 1}
@@ -142,13 +142,13 @@ export default function QuizRunnerPage() {
 
           {/* Question Card */}
           {currentQ && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-navy-800 dark:bg-navy-900 space-y-4">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 dark:border-slate-800 dark:bg-slate-900 space-y-4">
               <div className="flex items-center justify-between text-xs">
-                <span className="rounded-full bg-violet-500/15 px-2.5 py-0.5 font-semibold text-violet-400 uppercase">
+                <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 font-semibold text-[#4F46E5] uppercase dark:bg-indigo-500/15 dark:text-indigo-300">
                   {currentQ.difficulty}
                 </span>
               </div>
-              <h2 className="text-base font-bold leading-relaxed">{currentQ.question_text}</h2>
+              <h2 className="text-[18px] font-semibold leading-relaxed text-[#0F172A] dark:text-white">{currentQ.question_text}</h2>
 
               <div className="space-y-2.5">
                 {currentQ.options.map((opt, optIdx) => {
@@ -158,10 +158,10 @@ export default function QuizRunnerPage() {
                       key={optIdx}
                       type="button"
                       onClick={() => setAnswers((prev) => ({ ...prev, [currentQ.id]: optIdx }))}
-                      className={`flex w-full items-center gap-3 rounded-xl border p-3.5 text-left text-sm transition ${
+                      className={`flex w-full items-center gap-3 rounded-lg border p-3.5 text-left text-[15px] transition ${
                         chosen
-                          ? "border-sky-500 bg-sky-500/15 font-semibold text-sky-400"
-                          : "border-slate-200 hover:border-sky-400 dark:border-navy-800 dark:hover:border-sky-500/60"
+                          ? "border-[#4F46E5] bg-[#EEF2FF] font-semibold text-[#4F46E5] dark:bg-indigo-500/15 dark:text-indigo-300"
+                          : "border-[#E2E8F0] hover:border-[#4F46E5] dark:border-slate-800 dark:hover:border-indigo-500"
                       }`}
                     >
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current font-mono text-xs">
@@ -174,17 +174,17 @@ export default function QuizRunnerPage() {
               </div>
 
               {error && (
-                <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-500">
+                <div className="rounded-lg border border-[#DC2626]/30 bg-[#DC2626]/5 p-2.5 text-xs text-[#DC2626]">
                   {error}
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-navy-800">
+              <div className="flex items-center justify-between pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
                 <button
                   type="button"
                   disabled={currentIdx === 0}
                   onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold disabled:opacity-40 dark:border-navy-700"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] px-4 py-2 text-[13px] font-medium disabled:opacity-40 dark:border-slate-700"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" /> Previous
                 </button>
@@ -194,7 +194,7 @@ export default function QuizRunnerPage() {
                     <button
                       type="button"
                       onClick={() => setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-500"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#4F46E5] px-4 py-2 text-[13px] font-semibold text-white hover:bg-indigo-700"
                     >
                       Next <ArrowRight className="h-3.5 w-3.5" />
                     </button>
@@ -204,7 +204,7 @@ export default function QuizRunnerPage() {
                     type="button"
                     onClick={handleSubmit}
                     disabled={submitting || answeredCount < questions.length}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#16A34A] px-4 py-2 text-[13px] font-semibold text-white hover:bg-green-700 disabled:opacity-50"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     {submitting ? "Grading..." : "Submit Quiz"}

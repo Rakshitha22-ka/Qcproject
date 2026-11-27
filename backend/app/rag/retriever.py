@@ -2,14 +2,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import faiss
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+
 import numpy as np
+import faiss
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
@@ -68,12 +72,13 @@ class QuantumRAGIndex:
             self._embedder = TextEmbedding(
                 model_name=settings.embedding_model,
                 cache_dir=str(settings.fastembed_cache_path),
+                threads=min(4, os.cpu_count() or 1),
             )
         return self._embedder
 
     def _embed_texts(self, texts: List[str]) -> np.ndarray:
         embedder = self._get_embedder()
-        vecs = list(embedder.embed(texts))
+        vecs = list(embedder.embed(texts, batch_size=4))
         return _normalize_rows(np.asarray(vecs, dtype=np.float32))
 
     def _build_lexical_index(self, chunks: List[Dict[str, Any]]) -> None:

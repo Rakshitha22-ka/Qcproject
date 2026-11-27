@@ -43,7 +43,6 @@ export function InteractiveBlochExplorer() {
     } else if (gate === "S") {
       setPhiDeg((p) => (p + 90) % 360);
     } else if (gate === "H") {
-      // H maps Z <-> X: compute new Bloch coords (x' = z, y' = -y, z' = x)
       const nx = z;
       const ny = -y;
       const nz = x;
@@ -55,18 +54,20 @@ export function InteractiveBlochExplorer() {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900 space-y-4">
+    <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 dark:border-slate-800 dark:bg-slate-900 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="text-sm font-bold">Interactive 3D Bloch Sphere Explorer</h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Slide θ (North-South probability tilt) and φ (East-West phase) or click quantum gates!
+          <h4 className="text-[16px] font-semibold text-[#0F172A] dark:text-white">
+            Interactive Qubit Sphere (Bloch Sphere)
+          </h4>
+          <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+            Tilt north-to-south (θ) to change 0 vs 1 odds, or spin phase (φ) around the equator.
           </p>
         </div>
         <button
           type="button"
           onClick={() => applyPresetGate("RESET")}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs hover:bg-slate-100 dark:border-navy-700 dark:hover:bg-navy-800"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-[13px] font-medium hover:bg-slate-50 dark:border-slate-700"
         >
           <RefreshCw className="h-3.5 w-3.5" /> Reset |0⟩
         </button>
@@ -76,11 +77,11 @@ export function InteractiveBlochExplorer() {
         <div className="md:col-span-6">
           <BlochSphere3D vectors={[vector]} />
         </div>
-        <div className="md:col-span-6 space-y-4 text-xs">
+        <div className="md:col-span-6 space-y-4 text-[13px]">
           <div className="space-y-1.5">
-            <div className="flex justify-between font-semibold">
-              <span>Latitude Tilt θ (Controls 0 vs 1 odds)</span>
-              <span className="font-mono text-sky-400">{thetaDeg}°</span>
+            <div className="flex justify-between font-medium">
+              <span>North–South Tilt (θ)</span>
+              <span className="font-mono text-[#4F46E5]">{thetaDeg}°</span>
             </div>
             <input
               type="range"
@@ -88,14 +89,14 @@ export function InteractiveBlochExplorer() {
               max={180}
               value={thetaDeg}
               onChange={(e) => setThetaDeg(Number(e.target.value))}
-              className="w-full accent-sky-500"
+              className="w-full accent-[#4F46E5]"
             />
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex justify-between font-semibold">
-              <span>Phase Longitude φ (Relative phase angle)</span>
-              <span className="font-mono text-purple-400">{phiDeg}°</span>
+            <div className="flex justify-between font-medium">
+              <span>Phase Rotation (φ)</span>
+              <span className="font-mono text-[#4F46E5]">{phiDeg}°</span>
             </div>
             <input
               type="range"
@@ -103,7 +104,7 @@ export function InteractiveBlochExplorer() {
               max={360}
               value={phiDeg}
               onChange={(e) => setPhiDeg(Number(e.target.value))}
-              className="w-full accent-purple-500"
+              className="w-full accent-[#4F46E5]"
             />
           </div>
 
@@ -113,18 +114,18 @@ export function InteractiveBlochExplorer() {
                 key={g}
                 type="button"
                 onClick={() => applyPresetGate(g)}
-                className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 font-mono text-xs font-bold hover:border-sky-500 dark:border-navy-700 dark:bg-navy-850"
+                className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 font-mono text-[13px] font-semibold text-[#0F172A] hover:border-[#4F46E5] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
                 Apply {g}
               </button>
             ))}
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-navy-800 dark:bg-navy-950 space-y-1.5">
-            <div className="font-bold">Live Measurement Probabilities</div>
-            <div className="flex justify-between font-mono">
-              <span className="text-sky-400">P(0) = {(p0 * 100).toFixed(1)}%</span>
-              <span className="text-violet-400">P(1) = {(p1 * 100).toFixed(1)}%</span>
+          <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 dark:border-slate-800 dark:bg-slate-800/50 space-y-1">
+            <div className="font-semibold text-[#0F172A] dark:text-white">Measurement Odds</div>
+            <div className="flex justify-between font-mono text-[14px]">
+              <span className="text-[#4F46E5]">P(0) = {(p0 * 100).toFixed(1)}%</span>
+              <span className="text-[#16A34A]">P(1) = {(p1 * 100).toFixed(1)}%</span>
             </div>
           </div>
         </div>

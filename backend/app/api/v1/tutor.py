@@ -5,6 +5,7 @@ import uuid
 from typing import Any, Dict, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
@@ -12,7 +13,7 @@ from app.core.security import get_current_user, get_current_user_optional, tutor
 from app.db.database import db_session, parse_json_col, utc_now_iso
 from app.rag.retriever import rag_index
 from app.schemas.quantum import CircuitDefinition, SimulationResponse
-from app.services.tutor_service import explain_circuit_with_rag, generate_tutor_reply
+from app.services.tutor_service import explain_circuit_with_rag, generate_tutor_reply, stream_tutor_reply
 
 router = APIRouter(prefix="/tutor", tags=["AI Quantum Tutor & RAG"])
 
@@ -228,6 +229,107 @@ def chat_with_tutor(
         "citations": reply["citations"],
         "suggested_circuit": reply["suggested_circuit"],
     }
+
+
+def _save_chat_turn(
+    user_id: str,
+    conv_id: Optional[str],
+    message: str,
+    mode: str,
+    reply: Dict[str, Any],
+) -> str:
+    now = utc_now_iso()
+    with db_session() as conn:
+        if not conv_id:
+            conv_id = str(uuid.uuid4())
+            title = message.strip()[:56] + ("..." if len(message.strip()) > 56 else "")
+            conn.execute(
+                "INSERT INTO tutor_conversations (id, user_id, title, mode, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (conv_id, user_id, title or "Quantum Question", mode, now, now),
+            )
+        else:
+            conn.execute(
+                "UPDATE tutor_conversations SET mode = ?, updated_at = ? WHERE id = ?",
+                (mode, now, conv_id),
+            )
+
+        conn.execute(
+            """
+            INSERT INTO tutor_messages (id, conversation_id, role, content, mode, citations_json, suggested_circuit_json, generation_mode, created_at)
+            VALUES (?, ?, 'user', ?, ?, '[]', NULL, 'user_input', ?)
+            """,
+            (str(uuid.uuid4()), conv_id, message, mode, now),
+        )
+        conn.execute(
+            """
+            INSERT INTO tutor_messages (id, conversation_id, role, content, mode, citations_json, suggested_circuit_json, generation_mode, created_at)
+            VALUES (?, ?, 'assistant', ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                str(uuid.uuid4()),
+                conv_id,
+                reply["content"],
+                mode,
+                json.dumps(reply.get("citations", [])),
+                json.dumps(reply["suggested_circuit"]) if reply.get("suggested_circuit") else None,
+                reply["generation_mode"],
+                utc_now_iso(),
+            ),
+        )
+    return conv_id
+
+
+@router.post("/chat/stream", dependencies=[Depends(tutor_rate_limiter)])
+def stream_chat_with_tutor(
+    payload: ChatRequest,
+    user: Optional[dict] = Depends(get_current_user_optional),
+):
+    history = []
+    conv_id = payload.conversation_id
+
+    if user and conv_id:
+        with db_session() as conn:
+            conv = conn.execute(
+                "SELECT * FROM tutor_conversations WHERE id = ? AND user_id = ?",
+                (conv_id, user["id"]),
+            ).fetchone()
+            if not conv:
+                raise HTTPException(status_code=404, detail="Conversation not found.")
+            prev = conn.execute(
+                "SELECT role, content FROM tutor_messages WHERE conversation_id = ? ORDER BY created_at ASC",
+                (conv_id,),
+            ).fetchall()
+            history = [dict(r) for r in prev]
+
+    def _event_stream():
+        nonlocal conv_id
+        for event in stream_tutor_reply(
+            payload.message,
+            mode=payload.mode,
+            history=history,
+            context=payload.context,
+        ):
+            if event.get("type") == "done":
+                if user:
+                    conv_id = _save_chat_turn(
+                        user_id=user["id"],
+                        conv_id=conv_id,
+                        message=payload.message,
+                        mode=payload.mode,
+                        reply=event,
+                    )
+                event["conversation_id"] = conv_id
+            yield f"data: {json.dumps(event)}\n\n"
+
+    return StreamingResponse(
+        _event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.post("/explain-circuit", dependencies=[Depends(tutor_rate_limiter)])

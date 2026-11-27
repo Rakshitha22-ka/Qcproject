@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Clock, HelpCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock, HelpCircle, Trophy } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/ui/AuthProvider";
 import { apiRequest } from "@/lib/api";
@@ -39,104 +39,90 @@ export default function QuizzesHubPage() {
 
   return (
     <AppShell
-      title="Quantum Quizzes"
-      subtitle="Test conceptual mastery across every module and update your personalized recommendations"
+      title="Practice — Quizzes"
+      subtitle="Short multiple-choice checks to reinforce each topic"
+      actions={
+        <div className="flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-1 dark:border-slate-700 dark:bg-slate-800">
+          <Link href="/quizzes" className="inline-flex items-center gap-1.5 rounded-md bg-[#4F46E5] px-3 py-1.5 text-[13px] font-semibold text-white">
+            <HelpCircle className="h-3.5 w-3.5" /> Quizzes
+          </Link>
+          <Link href="/challenges" className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium text-[#64748B] hover:text-[#0F172A] dark:text-slate-300">
+            <Trophy className="h-3.5 w-3.5" /> Circuit Challenges
+          </Link>
+        </div>
+      }
     >
       {loading ? (
-        <div className="py-12 text-center text-sm text-slate-500">Loading quizzes...</div>
+        <div className="py-12 text-center text-[15px] text-[#64748B]">Loading quizzes...</div>
       ) : (
         <div className="space-y-8">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {quizzes.map((q) => (
               <div
                 key={q.topic_id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900"
+                className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 dark:border-slate-800 dark:bg-slate-900"
               >
                 <div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="rounded-full bg-violet-500/15 px-2.5 py-0.5 font-semibold text-violet-400 uppercase">
+                  <div className="flex items-center justify-between text-[12px]">
+                    <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 font-semibold capitalize text-[#4F46E5] dark:bg-indigo-500/15 dark:text-indigo-300">
                       {q.difficulty}
                     </span>
-                    <span className="font-mono text-slate-400">{q.question_count} questions</span>
+                    <span className="font-mono text-[#64748B]">{q.question_count} questions</span>
                   </div>
-                  <h2 className="mt-3 text-base font-bold">{q.title}</h2>
-                  <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{q.description}</p>
-                </div>
-
-                <div className="mt-4 space-y-3 border-t border-slate-200 pt-3 dark:border-navy-800">
+                  <h2 className="mt-3 text-[18px] font-semibold text-[#0F172A] dark:text-white">{q.title}</h2>
                   {q.best_percentage !== null && (
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
-                        <CheckCircle2 className="h-3.5 w-3.5" /> Best: {q.best_percentage}%
-                      </span>
-                      <span className="text-slate-400">{q.attempts_count} attempt(s)</span>
+                    <div className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-[#16A34A]">
+                      <CheckCircle2 className="h-4 w-4" /> Best: {q.best_percentage}%
                     </div>
                   )}
+                </div>
+
+                <div className="mt-4 border-t border-[#E2E8F0] pt-3 dark:border-slate-800">
                   <Link
                     href={`/quizzes/${q.topic_slug}`}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-sky-600 py-2 text-xs font-semibold text-white hover:bg-sky-500"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#4F46E5] py-2 text-[14px] font-semibold text-white hover:bg-indigo-700"
                   >
                     {q.attempts_count > 0 ? "Retake Quiz" : "Start Quiz"}
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
               </div>
             ))}
           </div>
 
-          {user && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900">
+          {user && history.length > 0 && (
+            <section className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center gap-2 mb-4">
-                <Clock className="h-4 w-4 text-sky-500" />
-                <h2 className="text-base font-bold">Attempt History</h2>
+                <Clock className="h-4 w-4 text-[#4F46E5]" />
+                <h2 className="text-[18px] font-semibold">Recent Attempts</h2>
               </div>
-              {history.length === 0 ? (
-                <p className="text-xs text-slate-500">No quiz attempts recorded yet.</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-200 text-[11px] uppercase text-slate-500 dark:border-navy-800">
-                      <tr>
-                        <th className="py-2 pr-4">Topic</th>
-                        <th className="py-2 pr-4">Score</th>
-                        <th className="py-2 pr-4">Percentage</th>
-                        <th className="py-2 pr-4">Date</th>
-                        <th className="py-2">Review</th>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-[13px]">
+                  <thead className="border-b border-[#E2E8F0] text-[12px] uppercase text-[#64748B] dark:border-slate-800">
+                    <tr>
+                      <th className="py-2 pr-4">Topic</th>
+                      <th className="py-2 pr-4">Score</th>
+                      <th className="py-2 pr-4">Percentage</th>
+                      <th className="py-2">Review</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0] dark:divide-slate-800">
+                    {history.map((h) => (
+                      <tr key={h.id}>
+                        <td className="py-2.5 pr-4 font-medium">{h.topic_title}</td>
+                        <td className="py-2.5 pr-4 font-mono">{h.score}/{h.total_questions}</td>
+                        <td className="py-2.5 pr-4 font-mono font-semibold text-[#4F46E5]">{h.percentage}%</td>
+                        <td className="py-2.5">
+                          <Link href={`/quizzes/results/${h.id}`} className="font-semibold text-[#4F46E5] hover:underline">
+                            View Answers
+                          </Link>
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 dark:divide-navy-800">
-                      {history.map((h) => (
-                        <tr key={h.id}>
-                          <td className="py-2.5 pr-4 font-semibold">{h.topic_title}</td>
-                          <td className="py-2.5 pr-4 font-mono">
-                            {h.score}/{h.total_questions}
-                          </td>
-                          <td className="py-2.5 pr-4 font-mono font-bold text-sky-500">{h.percentage}%</td>
-                          <td className="py-2.5 pr-4 text-slate-400">
-                            {new Date(h.completed_at).toLocaleString()}
-                          </td>
-                          <td className="py-2.5">
-                            <Link
-                              href={`/quizzes/results/${h.id}`}
-                              className="font-semibold text-sky-500 hover:underline"
-                            >
-                              View Answers
-                            </Link>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </section>
-          )}
-
-          {!user && (
-            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-300 flex items-center gap-2">
-              <HelpCircle className="h-4 w-4 shrink-0" />
-              Sign in before submitting a quiz so your results persist and update your personalized recommendations.
-            </div>
           )}
         </div>
       )}

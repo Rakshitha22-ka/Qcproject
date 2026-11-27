@@ -36,56 +36,56 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 dark:bg-navy-950">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-xl dark:border-navy-800 dark:bg-navy-900">
+    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-12 dark:bg-[#0B1120]">
+      <div className="w-full max-w-md rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-7 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col items-center text-center">
           <Link href="/">
-            <QCTutorLogo size={38} />
+            <QCTutorLogo size={36} />
           </Link>
-          <h1 className="mt-5 text-xl font-bold">Welcome back to QCTutor</h1>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <h1 className="mt-5 text-[22px] font-semibold">Welcome back to QCTutor</h1>
+          <p className="mt-1 text-[13px] text-[#64748B] dark:text-slate-400">
             Sign in to access your circuits, progress, and AI Quantum Tutor
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold">Email Address</label>
+            <label className="mb-1.5 block text-[13px] font-medium">Email Address</label>
             <div className="relative">
-              <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Mail className="absolute left-3 top-2.5 h-4 w-4 text-[#64748B]" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="student@university.edu"
-                className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm dark:border-navy-700 dark:bg-navy-950"
+                className="w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] py-2 pl-9 pr-3 text-[14px] dark:border-slate-700 dark:bg-slate-800"
               />
             </div>
           </div>
 
           <div>
-            <div className="mb-1.5 flex items-center justify-between text-xs">
-              <label className="font-semibold">Password</label>
-              <Link href="/forgot-password" className="text-sky-500 hover:underline">
+            <div className="mb-1.5 flex items-center justify-between text-[13px]">
+              <label className="font-medium">Password</label>
+              <Link href="/forgot-password" className="text-[#4F46E5] hover:underline">
                 Forgot password?
               </Link>
             </div>
             <div className="relative">
-              <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Lock className="absolute left-3 top-2.5 h-4 w-4 text-[#64748B]" />
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm dark:border-navy-700 dark:bg-navy-950"
+                className="w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] py-2 pl-9 pr-3 text-[14px] dark:border-slate-700 dark:bg-slate-800"
               />
             </div>
           </div>
 
           {error && (
-            <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-500">
+            <div className="rounded-lg border border-[#DC2626]/30 bg-[#DC2626]/5 p-2.5 text-[13px] text-[#DC2626]">
               {error}
             </div>
           )}
@@ -93,16 +93,16 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 py-2.5 text-sm font-semibold text-white hover:bg-sky-500 disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#4F46E5] py-2.5 text-[14px] font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
           >
             {loading ? "Signing in..." : "Sign In"}
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
 
-        <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-5 text-center text-[13px] text-[#64748B] dark:text-slate-400">
           Don&apos;t have an account?{" "}
-          <Link href="/register" className="font-semibold text-sky-500 hover:underline">
+          <Link href="/register" className="font-semibold text-[#4F46E5] hover:underline">
             Create free student account
           </Link>
         </p>

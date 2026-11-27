@@ -25,6 +25,7 @@ export default function SettingsPage() {
     llm_configured: boolean;
     llm_provider?: string;
     llm_model?: string;
+    llm_status_detail?: string | null;
     embedding_model?: string;
     vector_store?: string;
     rag_chunks_indexed: number;
@@ -42,7 +43,7 @@ export default function SettingsPage() {
   useEffect(() => {
     apiRequest<typeof health>("/health")
       .then(setHealth)
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -62,29 +63,31 @@ export default function SettingsPage() {
   };
 
   return (
-    <AppShell title="User Profile & Settings" subtitle="Customize your learning profile, appearance, and inspect runtime status">
+    <AppShell title="Settings" subtitle="Manage your account preferences, theme, and system status">
       <div className="mx-auto max-w-3xl space-y-6">
         {/* Theme Card */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900">
-          <h2 className="text-base font-bold mb-3">Interface Theme</h2>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => setTheme("dark")}
-              className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold ${
-                theme === "dark" ? "border-sky-500 bg-sky-500/15 text-sky-400" : "border-slate-300 dark:border-navy-700"
-              }`}
-            >
-              <Moon className="h-4 w-4" /> Deep Navy Dark
-            </button>
+        <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="text-[16px] font-semibold mb-3">Theme Preference</h2>
+          <div className="flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => setTheme("light")}
-              className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold ${
-                theme === "light" ? "border-sky-500 bg-sky-500/15 text-sky-600" : "border-slate-300 dark:border-navy-700"
-              }`}
+              className={`flex items-center gap-2 rounded-lg border px-4 py-2.5 text-[13px] font-semibold ${theme === "light"
+                ? "border-[#4F46E5] bg-[#EEF2FF] text-[#4F46E5]"
+                : "border-[#E2E8F0] text-[#64748B] dark:border-slate-700 dark:text-slate-300"
+                }`}
             >
-              <Sun className="h-4 w-4" /> Light Scientific
+              <Sun className="h-4 w-4" /> Light Theme (Default)
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme("dark")}
+              className={`flex items-center gap-2 rounded-lg border px-4 py-2.5 text-[13px] font-semibold ${theme === "dark"
+                ? "border-[#4F46E5] bg-indigo-500/15 text-indigo-300"
+                : "border-[#E2E8F0] text-[#64748B] dark:border-slate-700 dark:text-slate-300"
+                }`}
+            >
+              <Moon className="h-4 w-4" /> Dark Theme
             </button>
           </div>
         </div>
@@ -93,12 +96,12 @@ export default function SettingsPage() {
         {user ? (
           <form
             onSubmit={handleSave}
-            className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900 space-y-4"
+            className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 dark:border-slate-800 dark:bg-slate-900 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">Student Profile</h2>
+              <h2 className="text-[16px] font-semibold">Student Profile</h2>
               {savedBanner && (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
+                <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#16A34A]">
                   <Check className="h-4 w-4" /> Saved
                 </span>
               )}
@@ -173,16 +176,16 @@ export default function SettingsPage() {
 
             <button
               type="submit"
-              className="rounded-xl bg-sky-600 px-5 py-2 text-xs font-bold text-white hover:bg-sky-500"
+              className="rounded-lg bg-[#4F46E5] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-indigo-700"
             >
-              Save Profile Settings
+              Save Settings
             </button>
           </form>
         ) : (
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center dark:border-navy-800 dark:bg-navy-900">
-            <SettingsIcon className="mx-auto h-8 w-8 text-sky-500" />
-            <p className="mt-2 text-sm">Sign in to edit your profile preferences.</p>
-            <Link href="/login" className="mt-3 inline-flex rounded-xl bg-sky-600 px-4 py-2 text-xs font-semibold text-white">
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 text-center dark:border-slate-800 dark:bg-slate-900">
+            <SettingsIcon className="mx-auto h-8 w-8 text-[#4F46E5]" />
+            <p className="mt-2 text-[14px]">Sign in to edit your profile preferences.</p>
+            <Link href="/login" className="mt-3 inline-flex rounded-lg bg-[#4F46E5] px-4 py-2 text-[13px] font-semibold text-white">
               Sign In
             </Link>
           </div>
@@ -207,11 +210,9 @@ export default function SettingsPage() {
             <div className="flex justify-between">
               <span className="text-slate-500">AI Tutor LLM Status</span>
               <span className="font-mono font-semibold">
-                {health.llm_model
-                  ? `${health.llm_provider || "LLM"}: ${health.llm_model}`
-                  : health.llm_configured
-                  ? "Gemini API Active"
-                  : "Retrieval-Only Mode (Set GEMINI_API_KEY or Ollama)"}
+                {health.llm_configured && health.llm_model
+                  ? `${health.llm_provider}: ${health.llm_model}`
+                  : health.llm_status_detail || "Retrieval-Only Mode (Add GEMINI_API_KEY to backend/.env)"}
               </span>
             </div>
             <div className="flex justify-between">

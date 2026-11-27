@@ -15,6 +15,8 @@ _tmp_dir = tempfile.mkdtemp(prefix="qctutor_test_")
 os.environ["LOCAL_DB_PATH"] = str(Path(_tmp_dir) / "test_qctutor.db")
 os.environ["FAISS_INDEX_PATH"] = str(Path(_tmp_dir) / "test_qctutor.faiss")
 os.environ["GEMINI_API_KEY"] = ""
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
 from app.db.database import init_db
 from app.db.seed_data import seed_all

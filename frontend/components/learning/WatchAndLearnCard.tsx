@@ -10,15 +10,15 @@ export function WatchAndLearnCard({ video }: { video: LessonVideo | null }) {
   if (!video) return null;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900 space-y-3">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#4F46E5] dark:bg-indigo-500/20 dark:text-indigo-300">
             <Video className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold">Watch & Learn (Optional Video Explainer)</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="text-[14px] font-semibold text-[#0F172A] dark:text-white">{video.title}</div>
+            <p className="text-[12px] text-[#64748B] dark:text-slate-400">
               {video.creator} • {video.duration}
             </p>
           </div>
@@ -27,34 +27,27 @@ export function WatchAndLearnCard({ video }: { video: LessonVideo | null }) {
           href={video.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:border-sky-500 dark:border-navy-700"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-[12px] font-medium text-[#0F172A] hover:border-[#4F46E5] dark:border-slate-700 dark:text-slate-200"
         >
           Open on YouTube <ExternalLink className="h-3.5 w-3.5" />
         </a>
       </div>
 
-      <div>
-        <div className="text-sm font-bold text-sky-500">{video.title}</div>
-        <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{video.description}</p>
-        <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-          <strong>Learning Objective:</strong> {video.objective}
-        </p>
-      </div>
+      <p className="text-[13px] text-[#64748B] dark:text-slate-300">{video.description}</p>
 
-      {/* Lazy click-to-load embed facade prevents unnecessary initial network/iframe overhead */}
       {!loaded ? (
         <button
           type="button"
           onClick={() => setLoaded(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-navy-700 bg-navy-950 py-10 text-sm font-semibold text-white hover:border-sky-500 transition"
+          className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] py-8 text-[14px] font-semibold text-[#0F172A] hover:border-[#4F46E5] dark:border-slate-700 dark:bg-slate-800 dark:text-white transition-colors"
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg">
-            <Play className="h-5 w-5 fill-current ml-0.5" />
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#4F46E5] text-white">
+            <Play className="h-4 w-4 fill-current ml-0.5" />
           </span>
-          <span>Load Educational Video Player</span>
+          <span>Load Video Player</span>
         </button>
       ) : (
-        <div className="aspect-video w-full overflow-hidden rounded-xl border border-slate-200 dark:border-navy-800 bg-black">
+        <div className="aspect-video w-full overflow-hidden rounded-lg border border-[#E2E8F0] bg-black dark:border-slate-800">
           <iframe
             className="h-full w-full"
             src={`https://www.youtube-nocookie.com/embed/${video.youtube_id}?rel=0`}

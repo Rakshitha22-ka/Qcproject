@@ -30,3 +30,28 @@ backend/data/fastembed_cache/
 *.log
 .DS_Store
 Thumbs.db
+# AI embedding model cache
+fastembed_cache/
+*.onnx
+
+# Generated FAISS vector indexes
+*.faiss
+
+# Local databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Python cache
+__pycache__/
+.pytest_cache/
+.venv/
+
+# Frontend generated files
+node_modules/
+.next/

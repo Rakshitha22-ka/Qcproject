@@ -13,21 +13,27 @@ from app.core.config import settings
 from app.db.database import init_db
 from app.db.seed_data import seed_all
 from app.rag.retriever import rag_index
+from app.services.tutor_service import check_gemini_availability
 
 
-def _detect_active_llm() -> tuple[str, str | None]:
+def _detect_active_llm() -> tuple[str, str | None, str | None]:
     if settings.llm_provider == "none":
-        return "retrieval_only", None
-    if settings.llm_provider in ("auto", "gemini") and settings.is_gemini_configured:
-        return "gemini", settings.gemini_model
+        return "retrieval_only", None, "LLM synthesis disabled (LLM_PROVIDER=none)."
+    if settings.llm_provider in ("gemini", "auto"):
+        ok, model_name, err = check_gemini_availability()
+        if ok and model_name:
+            return "gemini", model_name, None
+        if settings.llm_provider == "gemini":
+            return "retrieval_only", None, err
     if settings.llm_provider in ("auto", "ollama"):
         try:
             r = httpx.get(f"{settings.ollama_base_url}/api/tags", timeout=1.5)
             if r.status_code == 200:
-                return "ollama", settings.ollama_model
+                return "ollama", settings.ollama_model, None
         except Exception:
             pass
-    return "retrieval_only", None
+        return "retrieval_only", None, "Neither Gemini API nor local Ollama is currently available."
+    return "retrieval_only", None, "GEMINI_API_KEY is not configured in backend/.env"
 
 
 @asynccontextmanager
@@ -57,7 +63,7 @@ app.add_middleware(
 
 @app.get(f"{settings.api_v1_prefix}/health", tags=["Health"])
 def health_check():
-    active_provider, active_model = _detect_active_llm()
+    active_provider, active_model, status_detail = _detect_active_llm()
     return {
         "status": "ok",
         "app": settings.app_name,
@@ -68,6 +74,7 @@ def health_check():
         "llm_configured": active_provider != "retrieval_only",
         "llm_provider": active_provider,
         "llm_model": active_model,
+        "llm_status_detail": status_detail,
         "embedding_model": settings.embedding_model,
         "vector_store": "faiss",
         "rag_chunks_indexed": rag_index.chunk_count,

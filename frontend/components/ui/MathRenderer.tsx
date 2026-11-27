@@ -43,7 +43,7 @@ function renderInlineSegments(line: string): React.ReactNode[] {
       return (
         <code
           key={idx}
-          className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-xs text-sky-700 dark:bg-navy-800 dark:text-cyan-300"
+          className="rounded bg-[#EEF2FF] px-1.5 py-0.5 font-mono text-[13px] text-[#4338CA] dark:bg-slate-800 dark:text-indigo-300"
         >
           {part.slice(1, -1)}
         </code>
@@ -51,7 +51,7 @@ function renderInlineSegments(line: string): React.ReactNode[] {
     }
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
-        <strong key={idx} className="font-semibold text-slate-900 dark:text-white">
+        <strong key={idx} className="font-semibold text-[#0F172A] dark:text-white">
           {part.slice(2, -2)}
         </strong>
       );
@@ -65,7 +65,7 @@ export function RichMarkdown({ content }: { content: string }) {
   const segments = content.split(/(```[\s\S]*?```)/g);
 
   return (
-    <div className="space-y-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+    <div className="space-y-3 text-[15px] leading-7 text-[#0F172A] dark:text-slate-200">
       {segments.map((seg, sIdx) => {
         if (seg.startsWith("```") && seg.endsWith("```")) {
           const inner = seg.slice(3, -3);
@@ -75,7 +75,7 @@ export function RichMarkdown({ content }: { content: string }) {
           return (
             <div
               key={sIdx}
-              className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 p-3 font-mono text-xs text-cyan-200 dark:border-navy-700"
+              className="overflow-x-auto rounded-lg border border-[#E2E8F0] bg-[#0F172A] p-3.5 font-mono text-[13px] text-slate-100 dark:border-slate-700"
             >
               {lang && (
                 <div className="mb-1.5 text-[10px] uppercase tracking-wider text-slate-400">

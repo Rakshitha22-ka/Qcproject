@@ -60,7 +60,7 @@ export default function QuizResultsPage() {
         detail ? (
           <Link
             href={`/quizzes/${detail.attempt.topic_slug}`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-500"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#4F46E5] px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-indigo-700"
           >
             <RotateCcw className="h-3.5 w-3.5" /> Retake Quiz
           </Link>
@@ -68,43 +68,43 @@ export default function QuizResultsPage() {
       }
     >
       {loading ? (
-        <div className="py-12 text-center text-sm text-slate-500">Loading quiz results...</div>
+        <div className="py-12 text-center text-[15px] text-[#64748B]">Loading quiz results...</div>
       ) : !detail ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-navy-800 dark:bg-navy-900">
+        <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center dark:border-slate-800 dark:bg-slate-900">
           Quiz attempt not found.
         </div>
       ) : (
         <div className="mx-auto max-w-3xl space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-navy-800 dark:bg-navy-900">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 dark:border-slate-800 dark:bg-slate-900">
             <div>
-              <span className="text-xs uppercase tracking-wider text-slate-400">Final Score</span>
-              <div className="mt-1 font-mono text-3xl font-extrabold text-sky-500">
+              <span className="text-[12px] uppercase tracking-wider text-[#64748B]">Final Score</span>
+              <div className="mt-1 font-mono text-[28px] font-bold text-[#4F46E5]">
                 {detail.attempt.percentage}% ({detail.attempt.score}/{detail.attempt.total_questions})
               </div>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+              <p className="mt-1 text-[14px] text-[#64748B] dark:text-slate-300">
                 {detail.attempt.percentage >= 80
-                  ? "Strong grasp! Your topic mastery and dashboard achievements have been updated."
-                  : "Great practice! Review the explanations below and revisit the interactive lesson."}
+                  ? "Great job! Your mastery and progress have been updated."
+                  : "Good effort! Review the clear explanations below and revisit the lesson."}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Link
                 href={`/learning/${revisionSlug}`}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-400"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#EEF2FF] px-3.5 py-2 text-[13px] font-semibold text-[#4F46E5] dark:bg-indigo-500/15 dark:text-indigo-300"
               >
-                <BookOpen className="h-3.5 w-3.5" /> Review Topic Lesson
+                <BookOpen className="h-3.5 w-3.5" /> Review Lesson
               </Link>
               <Link
-                href="/dashboard"
-                className="rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold dark:border-navy-700"
+                href="/progress"
+                className="rounded-lg border border-[#E2E8F0] px-3.5 py-2 text-[13px] font-medium dark:border-slate-700"
               >
-                Dashboard
+                My Progress
               </Link>
               <Link
-                href="/quizzes"
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold dark:border-navy-700"
+                href="/practice"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-3.5 py-2 text-[13px] font-medium dark:border-slate-700"
               >
-                <ArrowLeft className="h-3.5 w-3.5" /> All Quizzes
+                <ArrowLeft className="h-3.5 w-3.5" /> Back to Practice
               </Link>
             </div>
           </div>
@@ -113,41 +113,41 @@ export default function QuizResultsPage() {
             {detail.answers.map((a, idx) => (
               <div
                 key={a.question_id}
-                className={`rounded-2xl border p-5 ${
+                className={`rounded-xl border p-5 ${
                   a.is_correct
-                    ? "border-emerald-500/40 bg-emerald-500/5"
-                    : "border-rose-500/40 bg-rose-500/5"
+                    ? "border-[#16A34A]/35 bg-[#16A34A]/5"
+                    : "border-[#DC2626]/35 bg-[#DC2626]/5"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-sm font-bold">
+                  <h3 className="text-[15px] font-semibold text-[#0F172A] dark:text-white">
                     {idx + 1}. {a.question_text}
                   </h3>
                   {a.is_correct ? (
-                    <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
+                    <CheckCircle2 className="h-5 w-5 text-[#16A34A] shrink-0" />
                   ) : (
-                    <XCircle className="h-5 w-5 text-rose-400 shrink-0" />
+                    <XCircle className="h-5 w-5 text-[#DC2626] shrink-0" />
                   )}
                 </div>
 
-                <div className="mt-3 space-y-1 text-xs">
+                <div className="mt-3 space-y-1 text-[13px]">
                   <div>
-                    <span className="text-slate-400">Your answer: </span>
-                    <span className={a.is_correct ? "font-semibold text-emerald-400" : "font-semibold text-rose-400"}>
+                    <span className="text-[#64748B]">Your answer: </span>
+                    <span className={a.is_correct ? "font-semibold text-[#16A34A]" : "font-semibold text-[#DC2626]"}>
                       {a.options[a.selected_option_index]}
                     </span>
                   </div>
                   {!a.is_correct && (
                     <div>
-                      <span className="text-slate-400">Correct answer: </span>
-                      <span className="font-semibold text-emerald-400">
+                      <span className="text-[#64748B]">Correct answer: </span>
+                      <span className="font-semibold text-[#16A34A]">
                         {a.options[a.correct_option_index]}
                       </span>
                     </div>
                   )}
                 </div>
 
-                <p className="mt-3 rounded-xl bg-white/80 p-3 text-xs text-slate-700 dark:bg-navy-900/90 dark:text-slate-200">
+                <p className="mt-3 rounded-lg bg-[#FFFFFF] p-3 text-[13px] text-[#0F172A] border border-[#E2E8F0] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                   <strong>Why:</strong> {a.explanation}
                 </p>
               </div>

@@ -15,19 +15,18 @@ export function ClassicalVsQubitWidget() {
   const p1 = amp1 * amp1;
 
   const measureOnce = () => {
-    const r = Math.random();
-    setMeasuredQubit(r < p0 ? 0 : 1);
+    setMeasuredQubit(Math.random() < p0 ? 0 : 1);
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900 space-y-4">
+    <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 dark:border-slate-800 dark:bg-slate-900 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-            Interactive Comparison: Classical Bit vs. Qubit
+          <h4 className="text-[16px] font-semibold text-[#0F172A] dark:text-white">
+            Classical Bit vs. Qubit
           </h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Flip the classical switch or blend a qubit state between |0⟩ and |1⟩ and observe measurements.
+          <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+            Toggle the regular bit or slide the qubit blend between |0⟩ and |1⟩, then measure it.
           </p>
         </div>
         <button
@@ -37,53 +36,55 @@ export function ClassicalVsQubitWidget() {
             setThetaDeg(90);
             setMeasuredQubit(null);
           }}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs hover:bg-slate-100 dark:border-navy-700 dark:hover:bg-navy-800"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-[13px] font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
         >
           <RefreshCw className="h-3.5 w-3.5" /> Reset
         </button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {/* Classical Bit Side */}
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-navy-800 dark:bg-navy-950 space-y-3">
+        <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-slate-800 dark:bg-slate-800/50 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Classical Bit (Light Switch)</span>
-            <span className="rounded-full bg-slate-200 px-2 py-0.5 font-mono text-xs font-bold dark:bg-navy-800">
-              Value: {classicalBit}
+            <span className="text-[12px] font-semibold uppercase tracking-wide text-[#64748B]">
+              Classical Bit (Light Switch)
+            </span>
+            <span className="rounded-md bg-white border border-[#E2E8F0] px-2 py-0.5 font-mono text-[12px] font-semibold dark:bg-slate-900 dark:border-slate-700">
+              {classicalBit}
             </span>
           </div>
           <div className="flex items-center justify-center py-3">
             <button
               type="button"
               onClick={() => setClassicalBit((b) => (b === 0 ? 1 : 0))}
-              className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition ${
+              className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-[14px] font-semibold transition-colors ${
                 classicalBit === 1
-                  ? "bg-amber-500 text-slate-950 shadow"
-                  : "bg-slate-700 text-white"
+                  ? "bg-[#4F46E5] text-white"
+                  : "bg-slate-700 text-white hover:bg-slate-800"
               }`}
             >
               {classicalBit === 1 ? <ToggleRight className="h-5 w-5" /> : <ToggleLeft className="h-5 w-5" />}
               {classicalBit === 1 ? "Switch ON (1)" : "Switch OFF (0)"}
             </button>
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-300">
-            Always strictly <strong>0</strong> or <strong>1</strong>. Reading it always returns {classicalBit} with 100% certainty.
+          <p className="text-[13px] text-[#64748B] dark:text-slate-300">
+            Always strictly <strong>0</strong> or <strong>1</strong>. Reading it always returns {classicalBit}.
           </p>
         </div>
 
-        {/* Qubit Side */}
-        <div className="rounded-xl border border-sky-500/30 bg-sky-500/5 p-4 space-y-3">
+        <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-slate-800 dark:bg-slate-800/50 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-sky-500">Quantum Bit (Qubit)</span>
-            <span className="font-mono text-xs text-sky-400">
+            <span className="text-[12px] font-semibold uppercase tracking-wide text-[#4F46E5] dark:text-indigo-400">
+              Quantum Bit (Qubit)
+            </span>
+            <span className="font-mono text-[12px] text-[#64748B] dark:text-slate-300">
               {amp0.toFixed(2)}|0⟩ + {amp1.toFixed(2)}|1⟩
             </span>
           </div>
 
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs">
-              <span>State Blend (θ = {thetaDeg}°)</span>
-              <span className="font-mono text-sky-400">
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-[13px]">
+              <span className="font-medium">Mix Angle ({thetaDeg}°)</span>
+              <span className="font-mono font-medium text-[#4F46E5] dark:text-indigo-400">
                 P(0)={(p0 * 100).toFixed(0)}% • P(1)={(p1 * 100).toFixed(0)}%
               </span>
             </div>
@@ -97,28 +98,27 @@ export function ClassicalVsQubitWidget() {
                 setMeasuredQubit(null);
               }}
               aria-label="Qubit superposition angle theta"
-              className="w-full accent-sky-500"
+              className="w-full accent-[#4F46E5]"
             />
-            <div className="flex justify-between text-[11px] text-slate-400">
-              <span>Pure |0⟩</span>
-              <span>50/50 |+⟩</span>
-              <span>Pure |1⟩</span>
+            <div className="flex justify-between text-[12px] text-[#64748B]">
+              <span>Always |0⟩</span>
+              <span>50 / 50</span>
+              <span>Always |1⟩</span>
             </div>
           </div>
 
-          {/* Probability Bars */}
-          <div className="space-y-1.5 text-xs">
+          <div className="space-y-1.5 text-[13px]">
             <div className="flex items-center gap-2">
               <span className="w-8 font-mono">|0⟩</span>
-              <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-navy-800">
-                <div className="h-full bg-sky-500 transition-all" style={{ width: `${p0 * 100}%` }} />
+              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                <div className="h-full bg-[#4F46E5] transition-all" style={{ width: `${p0 * 100}%` }} />
               </div>
               <span className="w-10 text-right font-mono">{(p0 * 100).toFixed(0)}%</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-8 font-mono">|1⟩</span>
-              <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-navy-800">
-                <div className="h-full bg-violet-500 transition-all" style={{ width: `${p1 * 100}%` }} />
+              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                <div className="h-full bg-[#16A34A] transition-all" style={{ width: `${p1 * 100}%` }} />
               </div>
               <span className="w-10 text-right font-mono">{(p1 * 100).toFixed(0)}%</span>
             </div>
@@ -128,13 +128,13 @@ export function ClassicalVsQubitWidget() {
             <button
               type="button"
               onClick={measureOnce}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-sky-500"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#4F46E5] px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-indigo-700"
             >
               <Sparkles className="h-3.5 w-3.5" /> Measure Qubit
             </button>
             {measuredQubit !== null && (
-              <span className="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-mono text-xs font-bold text-emerald-400">
-                Collapsed → |{measuredQubit}⟩
+              <span className="rounded-md bg-[#16A34A]/10 px-2.5 py-1 font-mono text-[13px] font-semibold text-[#16A34A]">
+                Result: |{measuredQubit}⟩
               </span>
             )}
           </div>

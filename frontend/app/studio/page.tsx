@@ -1,7 +1,9 @@
 "use client";
 
 import React, { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { Atom, FolderKanban } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { CircuitStudioWorkspace } from "@/components/circuit-composer/CircuitStudioWorkspace";
 import { apiRequest } from "@/lib/api";
@@ -47,9 +49,25 @@ function StudioInner() {
 
   return (
     <AppShell
-      title="Quantum Circuit Studio"
-      subtitle="IBM Quantum Composer-inspired visual circuit editor backed by real Qiskit & Qiskit Aer simulation"
+      title="Circuit Studio"
+      subtitle="Build circuits visually and run real Qiskit simulations"
       fullBleed
+      actions={
+        <div className="flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-1 dark:border-slate-700 dark:bg-slate-800">
+          <Link
+            href="/studio"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#4F46E5] px-3 py-1.5 text-[13px] font-semibold text-white"
+          >
+            <Atom className="h-3.5 w-3.5" /> Circuit Editor
+          </Link>
+          <Link
+            href="/circuits"
+            className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium text-[#64748B] hover:text-[#0F172A] dark:text-slate-300 dark:hover:text-white"
+          >
+            <FolderKanban className="h-3.5 w-3.5" /> Saved Circuits
+          </Link>
+        </div>
+      }
     >
       <div className="p-3 sm:p-4">
         <CircuitStudioWorkspace initialCircuit={initialCircuit} mode="studio" />
@@ -60,7 +78,7 @@ function StudioInner() {
 
 export default function StudioPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm">Loading Quantum Circuit Studio...</div>}>
+    <Suspense fallback={<div className="p-8 text-center text-[14px] text-[#64748B]">Loading Circuit Studio...</div>}>
       <StudioInner />
     </Suspense>
   );

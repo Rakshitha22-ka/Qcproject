@@ -8,8 +8,11 @@ import {
   BookOpen,
   Bot,
   Check,
+  ChevronDown,
   Copy,
   MessageSquarePlus,
+  PanelLeftClose,
+  PanelLeftOpen,
   RefreshCw,
   Send,
   Square,
@@ -19,36 +22,26 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/ui/AuthProvider";
 import { RichMarkdown } from "@/components/ui/MathRenderer";
-import { apiRequest } from "@/lib/api";
-import { CircuitDefinition, TutorCitation, TutorMessage } from "@/types/quantum";
+import { apiRequest, apiStreamPost } from "@/lib/api";
+import { CircuitDefinition, TutorMessage } from "@/types/quantum";
 
-const SUGGESTED_QUESTIONS = [
+const STARTER_QUESTIONS = [
   "What is a qubit?",
-  "What is quantum superposition?",
+  "How does superposition work?",
   "What is the difference between X and Z gates?",
-  "How does a Hadamard gate followed by CNOT create a Bell state?",
-  "Why does applying a Hadamard gate twice return the original state?",
   "How does Grover's algorithm work?",
 ];
 
 const MODES = [
   { id: "simply", label: "Explain Simply" },
-  { id: "step_by_step", label: "Explain Step by Step" },
-  { id: "example", label: "Explain with an Example" },
-  { id: "mathematics", label: "Explain with Mathematics" },
-  { id: "circuit", label: "Show a Circuit" },
-  { id: "practice_question", label: "Give Me a Practice Question" },
+  { id: "step_by_step", label: "Step by Step" },
+  { id: "example", label: "With Example" },
+  { id: "mathematics", label: "With Math" },
+  { id: "circuit", label: "Show Circuit" },
+  { id: "practice_question", label: "Quiz Me" },
 ] as const;
 
 type ModeId = (typeof MODES)[number]["id"];
-
-const FOLLOW_UP_ACTIONS: { label: string; mode: ModeId; promptBuilder: (lastQ: string) => string }[] = [
-  { label: "Explain More Simply", mode: "simply", promptBuilder: (q) => `Explain this even more simply with an everyday analogy: ${q}` },
-  { label: "Give Another Example", mode: "example", promptBuilder: (q) => `Give another concrete worked qubit example for: ${q}` },
-  { label: "Show a Circuit", mode: "circuit", promptBuilder: (q) => `Show me a valid runnable quantum circuit JSON and Qiskit explanation for: ${q}` },
-  { label: "Explain the Mathematics", mode: "mathematics", promptBuilder: (q) => `Explain the step-by-step Dirac notation and matrix mathematics for: ${q}` },
-  { label: "Test My Understanding", mode: "practice_question", promptBuilder: (q) => `Ask me one short practice check question about: ${q}` },
-];
 
 interface ConversationItem {
   id: string;
@@ -62,6 +55,7 @@ function TutorWorkspace() {
   const searchParams = useSearchParams();
   const { user } = useAuth();
 
+  const [historyOpen, setHistoryOpen] = useState(true);
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [messages, setMessages] = useState<TutorMessage[]>([]);
@@ -74,8 +68,7 @@ function TutorWorkspace() {
     llm_configured: boolean;
     llm_provider?: string;
     llm_model?: string | null;
-    embedding_model?: string;
-    rag_chunks_indexed?: number;
+    llm_status_detail?: string | null;
   } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -168,6 +161,7 @@ function TutorWorkspace() {
       mode: activeMode,
       citations: [],
     };
+    const streamMsgId = `asst-${Date.now() + 1}`;
     setMessages((prev) => [...prev, tempUserMsg]);
     setLoading(true);
 
@@ -175,46 +169,76 @@ function TutorWorkspace() {
     const controller = new AbortController();
     abortRef.current = controller;
 
+    let insertedStreamMsg = false;
     try {
-      const res = await apiRequest<{
-        conversation_id: string | null;
-        llm_configured: boolean;
-        llm_provider?: string;
-        llm_error?: string | null;
-        generation_mode: string;
-        content: string;
-        citations: TutorCitation[];
-        suggested_circuit?: CircuitDefinition | null;
-      }>("/tutor/chat", {
-        method: "POST",
-        signal: controller.signal,
-        body: JSON.stringify({
+      await apiStreamPost(
+        "/tutor/chat/stream",
+        {
           conversation_id: activeConvId,
           message: content,
           mode: activeMode,
           context: contextBanner,
-        }),
-      });
-
-      if (res.conversation_id && !activeConvId) {
-        setActiveConvId(res.conversation_id);
-        loadConversations();
-      }
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `asst-${Date.now()}`,
-          role: "assistant",
-          content: res.content,
-          mode: activeMode,
-          citations: res.citations,
-          suggested_circuit: res.suggested_circuit,
-          generation_mode: res.generation_mode,
-          llm_provider: res.llm_provider,
-          llm_error: res.llm_error,
         },
-      ]);
+        (evt) => {
+          if (evt.type === "meta") {
+            insertedStreamMsg = true;
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: streamMsgId,
+                role: "assistant",
+                content: "",
+                mode: activeMode,
+                citations: evt.citations || [],
+                generation_mode: evt.generation_mode,
+                llm_provider: evt.llm_provider,
+                llm_error: evt.llm_error,
+              },
+            ]);
+          } else if (evt.type === "delta") {
+            if (!insertedStreamMsg) {
+              insertedStreamMsg = true;
+              setMessages((prev) => [
+                ...prev,
+                {
+                  id: streamMsgId,
+                  role: "assistant",
+                  content: evt.text,
+                  mode: activeMode,
+                  citations: [],
+                },
+              ]);
+            } else {
+              setMessages((prev) =>
+                prev.map((m) => (m.id === streamMsgId ? { ...m, content: m.content + evt.text } : m))
+              );
+            }
+          } else if (evt.type === "done") {
+            if (evt.conversation_id && !activeConvId) {
+              setActiveConvId(evt.conversation_id);
+              loadConversations();
+            }
+            const finalized: TutorMessage = {
+              id: streamMsgId,
+              role: "assistant",
+              content: evt.content,
+              mode: activeMode,
+              citations: evt.citations || [],
+              suggested_circuit: evt.suggested_circuit,
+              generation_mode: evt.generation_mode,
+              llm_provider: evt.llm_provider,
+              llm_error: evt.llm_error,
+            };
+            if (!insertedStreamMsg) {
+              insertedStreamMsg = true;
+              setMessages((prev) => [...prev, finalized]);
+            } else {
+              setMessages((prev) => prev.map((m) => (m.id === streamMsgId ? finalized : m)));
+            }
+          }
+        },
+        { signal: controller.signal, timeoutMs: 45000 }
+      );
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
         setMessages((prev) => [
@@ -232,8 +256,8 @@ function TutorWorkspace() {
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;
-        setLoading(false);
       }
+      setLoading(false);
     }
   };
 
@@ -252,153 +276,145 @@ function TutorWorkspace() {
   return (
     <AppShell
       title="AI Quantum Tutor"
-      subtitle="FAISS + FastEmbed neural semantic retrieval grounded in verified quantum materials"
+      subtitle="Ask questions in plain English—answers are grounded in QCTutor lessons and docs"
+      fullBleed
       actions={
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setHistoryOpen((o) => !o)}
+            title={historyOpen ? "Hide chat history" : "Show chat history"}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-[12px] font-medium text-[#64748B] hover:text-[#0F172A] dark:border-slate-700 dark:text-slate-300"
+          >
+            {historyOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+            <span className="hidden sm:inline">History</span>
+          </button>
           <span
-            className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
-              providerStatus?.llm_configured
-                ? "bg-emerald-500/15 text-emerald-400"
-                : "bg-amber-500/15 text-amber-400"
+            title={providerStatus?.llm_status_detail || undefined}
+            className={`rounded-full px-2.5 py-1 text-[12px] font-medium ${
+              providerStatus?.llm_configured && providerStatus.llm_provider === "gemini"
+                ? "bg-[#16A34A]/10 text-[#16A34A]"
+                : providerStatus?.llm_configured && providerStatus.llm_provider === "ollama"
+                ? "bg-[#EEF2FF] text-[#4F46E5] dark:bg-indigo-500/20 dark:text-indigo-300"
+                : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
             }`}
           >
-            {providerStatus?.llm_provider === "gemini"
-              ? `Gemini RAG (${providerStatus.llm_model})`
-              : providerStatus?.llm_provider === "ollama"
-              ? `Local Ollama RAG (${providerStatus.llm_model})`
-              : "Retrieval-Only Mode"}
+            {providerStatus?.llm_configured && providerStatus.llm_provider === "gemini"
+              ? `Gemini AI (${providerStatus.llm_model})`
+              : providerStatus?.llm_configured && providerStatus.llm_provider === "ollama"
+              ? `Ollama Offline (${providerStatus.llm_model})`
+              : "Gemini Key Needed"}
           </span>
         </div>
       }
     >
-      <div className="grid gap-4 lg:grid-cols-12 min-h-[680px]">
-        {/* Sidebar */}
-        <aside className="lg:col-span-3 flex flex-col rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-navy-800 dark:bg-navy-900">
-          <button
-            type="button"
-            onClick={handleNewConversation}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 py-2.5 text-xs font-bold text-white hover:bg-sky-500"
-          >
-            <MessageSquarePlus className="h-4 w-4" /> New Chat
-          </button>
+      <div className="flex h-[calc(100vh-4rem)] min-h-[600px] bg-[#F8FAFC] dark:bg-[#0B1120]">
+        {/* Collapsible Chat History Sidebar */}
+        {historyOpen && (
+          <aside className="hidden sm:flex w-64 shrink-0 flex-col border-r border-[#E2E8F0] bg-[#FFFFFF] p-3 dark:border-slate-800 dark:bg-slate-900">
+            <button
+              type="button"
+              onClick={handleNewConversation}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#4F46E5] py-2.5 text-[13px] font-semibold text-white hover:bg-indigo-700"
+            >
+              <MessageSquarePlus className="h-4 w-4" /> New Chat
+            </button>
 
-          <div className="mt-4 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Teaching Mode
-          </div>
-          <div className="mt-2 grid grid-cols-1 gap-1.5">
-            {MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setMode(m.id)}
-                className={`rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
-                  mode === m.id
-                    ? "bg-violet-600 text-white"
-                    : "border border-slate-200 text-slate-600 hover:border-sky-400 dark:border-navy-700 dark:text-slate-300"
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Chat History
-          </div>
-          <div className="mt-2 flex-1 space-y-1.5 overflow-y-auto max-h-80">
-            {!user ? (
-              <p className="text-xs text-slate-500">Sign in to save conversation history.</p>
-            ) : conversations.length === 0 ? (
-              <p className="text-xs text-slate-500">No saved conversations yet.</p>
-            ) : (
-              conversations.map((c) => (
-                <div
-                  key={c.id}
-                  onClick={() => openConversation(c.id)}
-                  className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs cursor-pointer ${
-                    activeConvId === c.id
-                      ? "bg-sky-500/15 text-sky-400 font-semibold"
-                      : "hover:bg-slate-100 dark:hover:bg-navy-800"
-                  }`}
-                >
-                  <span className="truncate">{c.title}</span>
-                  <button
-                    type="button"
-                    onClick={(e) => handleDeleteConversation(c.id, e)}
-                    aria-label="Delete conversation"
-                    className="p-1 text-slate-400 hover:text-rose-500 shrink-0"
+            <div className="mt-4 px-1 text-[12px] font-semibold text-[#64748B] dark:text-slate-400">
+              Recent Chats
+            </div>
+            <div className="mt-2 flex-1 space-y-1 overflow-y-auto">
+              {!user ? (
+                <p className="px-1 text-[13px] text-[#64748B]">Sign in to save your conversations.</p>
+              ) : conversations.length === 0 ? (
+                <p className="px-1 text-[13px] text-[#64748B]">No saved chats yet.</p>
+              ) : (
+                conversations.map((c) => (
+                  <div
+                    key={c.id}
+                    onClick={() => openConversation(c.id)}
+                    className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] cursor-pointer ${
+                      activeConvId === c.id
+                        ? "bg-[#EEF2FF] font-semibold text-[#4F46E5] dark:bg-indigo-500/15 dark:text-indigo-300"
+                        : "text-[#0F172A] hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                    }`}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-        </aside>
+                    <span className="truncate">{c.title}</span>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeleteConversation(c.id, e)}
+                      aria-label="Delete conversation"
+                      className="p-1 text-[#64748B] hover:text-[#DC2626] shrink-0"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </aside>
+        )}
 
-        {/* Main Chat Panel */}
-        <section className="lg:col-span-9 flex flex-col rounded-2xl border border-slate-200 bg-white dark:border-navy-800 dark:bg-navy-900 overflow-hidden">
+        {/* Centered Conversation Column */}
+        <section className="flex flex-1 flex-col min-w-0">
           {contextBanner && (
-            <div className="flex items-center justify-between border-b border-sky-500/30 bg-sky-500/10 px-4 py-2 text-xs text-sky-400">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#EEF2FF] px-4 py-2 text-[13px] text-[#4F46E5] dark:border-slate-800 dark:bg-indigo-500/15 dark:text-indigo-200">
               <span>
-                Context active:{" "}
-                <strong>{contextBanner.lesson_title || contextBanner.challenge_title}</strong>
+                Asking about: <strong>{contextBanner.lesson_title || contextBanner.challenge_title}</strong>
               </span>
               <button type="button" onClick={() => setContextBanner(null)} className="p-1">
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto p-5 space-y-5">
-            {messages.length === 0 ? (
-              <div className="mx-auto max-w-2xl py-8 text-center space-y-5">
-                <Bot className="mx-auto h-12 w-12 text-sky-500" />
-                <div>
-                  <h2 className="text-lg font-bold">Ask Your Friendly Quantum Computing Teacher</h2>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    Powered by persistent FAISS vector search ({providerStatus?.rag_chunks_indexed || 30} neural chunks) and live LLM synthesis.
-                  </p>
+          <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+            <div className="mx-auto max-w-3xl space-y-5">
+              {messages.length === 0 ? (
+                <div className="py-12 text-center space-y-6">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4F46E5] dark:bg-indigo-500/20 dark:text-indigo-300">
+                    <Bot className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h2 className="text-[22px] sm:text-[26px] font-semibold text-[#0F172A] dark:text-white">
+                      How can I help you learn today?
+                    </h2>
+                    <p className="mt-1.5 text-[15px] text-[#64748B] dark:text-slate-400">
+                      Ask any question about qubits, circuits, or quantum ideas.
+                    </p>
+                  </div>
+                  <div className="grid gap-2.5 sm:grid-cols-2 text-left">
+                    {STARTER_QUESTIONS.map((q) => (
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() => sendMessage(q)}
+                        className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-[14px] font-medium text-[#0F172A] hover:border-[#4F46E5] transition-colors dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+                      >
+                        {q}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {SUGGESTED_QUESTIONS.map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => sendMessage(q)}
-                      className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-left hover:border-sky-500 dark:border-navy-800 dark:bg-navy-950"
-                    >
-                      {q}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              messages.map((m, mIdx) => {
-                const isLastAssistant = m.role === "assistant" && mIdx === messages.length - 1;
-                return (
-                  <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                    <div
-                      className={`max-w-3xl rounded-2xl p-4 ${
-                        m.role === "user"
-                          ? "bg-sky-600 text-white text-sm"
-                          : "border border-slate-200 bg-slate-50 dark:border-navy-800 dark:bg-navy-950 w-full"
-                      }`}
-                    >
+              ) : (
+                messages.map((m, mIdx) => {
+                  const isLastAssistant = m.role === "assistant" && mIdx === messages.length - 1;
+                  return (
+                    <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                       {m.role === "user" ? (
-                        <p>{m.content}</p>
+                        <div className="max-w-xl rounded-2xl bg-[#4F46E5] px-4 py-3 text-[15px] text-white">
+                          {m.content}
+                        </div>
                       ) : (
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between text-[11px] text-slate-400">
-                            <span className="font-semibold text-sky-500">
-                              QCTutor •{" "}
-                              {m.generation_mode === "gemini_rag"
-                                ? "Gemini RAG"
-                                : m.generation_mode === "ollama_rag"
-                                ? `Ollama RAG (${m.llm_provider || "llama3.2:1b"})`
-                                : m.generation_mode === "out_of_scope"
-                                ? "Out-of-Domain Guard"
-                                : "Retrieval-Only"}
+                        <div className="w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 dark:border-slate-800 dark:bg-slate-900 space-y-3">
+                          <div className="flex items-center justify-between text-[12px] text-[#64748B]">
+                            <span className="font-semibold text-[#4F46E5] dark:text-indigo-400">
+                              QCTutor
+                              {m.generation_mode === "out_of_scope"
+                                ? " • Outside Quantum Scope"
+                                : m.generation_mode === "retrieval_only"
+                                ? " • Retrieval-Only Mode"
+                                : ""}
                             </span>
                             <button
                               type="button"
@@ -407,17 +423,21 @@ function TutorWorkspace() {
                                 setCopiedId(m.id);
                                 setTimeout(() => setCopiedId(null), 1500);
                               }}
-                              className="inline-flex items-center gap-1 hover:text-white"
+                              className="inline-flex items-center gap-1 hover:text-[#0F172A] dark:hover:text-white"
                             >
-                              {copiedId === m.id ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                              {copiedId === m.id ? (
+                                <Check className="h-3.5 w-3.5 text-[#16A34A]" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
                               Copy
                             </button>
                           </div>
 
                           {m.llm_error && (
-                            <div className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-300">
-                              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                              <span>LLM fallback triggered: {m.llm_error}</span>
+                            <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200">
+                              <AlertCircle className="h-4 w-4 shrink-0" />
+                              <span>LLM unavailable ({m.llm_error}). Showing verified excerpts below.</span>
                             </div>
                           )}
 
@@ -427,120 +447,141 @@ function TutorWorkspace() {
                             <button
                               type="button"
                               onClick={() => handleOpenCircuit(m.suggested_circuit!)}
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-500"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#4F46E5] px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-indigo-700"
                             >
-                              <Atom className="h-4 w-4" /> Try Suggested Circuit in Studio
+                              <Atom className="h-4 w-4" /> Open Suggested Circuit in Studio
                             </button>
                           )}
 
-                          {/* Functional Follow-Up Learning Actions on latest assistant reply */}
                           {isLastAssistant && !loading && m.generation_mode !== "out_of_scope" && (
-                            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-200 dark:border-navy-800">
-                              {FOLLOW_UP_ACTIONS.map((act) => (
-                                <button
-                                  key={act.label}
-                                  type="button"
-                                  onClick={() => sendMessage(act.promptBuilder(lastUserQuestion), act.mode)}
-                                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-sky-500 hover:text-sky-500 dark:border-navy-700 dark:bg-navy-900"
-                                >
-                                  {act.label}
-                                </button>
-                              ))}
+                            <div className="flex flex-wrap gap-1.5 pt-2">
                               <button
                                 type="button"
-                                onClick={() => router.push("/studio")}
-                                className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-400"
+                                onClick={() => sendMessage(`Explain this more simply: ${lastUserQuestion}`, "simply")}
+                                className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[12px] font-medium text-[#64748B] hover:border-[#4F46E5] hover:text-[#4F46E5] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                               >
-                                Try in Circuit Studio
+                                Simpler
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => sendMessage(`Give an example for: ${lastUserQuestion}`, "example")}
+                                className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[12px] font-medium text-[#64748B] hover:border-[#4F46E5] hover:text-[#4F46E5] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                              >
+                                Example
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => sendMessage(`Show the mathematics for: ${lastUserQuestion}`, "mathematics")}
+                                className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[12px] font-medium text-[#64748B] hover:border-[#4F46E5] hover:text-[#4F46E5] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                              >
+                                Show Math
                               </button>
                             </div>
                           )}
 
+                          {/* Clean Expandable Sources */}
                           {m.citations && m.citations.length > 0 && (
-                            <div className="border-t border-slate-200 pt-2.5 dark:border-navy-800">
-                              <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-slate-400">
-                                <BookOpen className="h-3.5 w-3.5" /> Grounded Sources ({m.citations.length})
-                              </div>
-                              <div className="grid gap-1.5 sm:grid-cols-2">
+                            <details className="border-t border-[#E2E8F0] pt-2.5 dark:border-slate-800">
+                              <summary className="flex cursor-pointer items-center gap-1.5 text-[12px] font-semibold text-[#64748B] hover:text-[#4F46E5]">
+                                <BookOpen className="h-3.5 w-3.5" />
+                                <span>Sources ({m.citations.length})</span>
+                                <ChevronDown className="h-3.5 w-3.5" />
+                              </summary>
+                              <div className="mt-2 grid gap-2 sm:grid-cols-2">
                                 {m.citations.map((c, idx) => (
                                   <a
                                     key={c.chunk_id}
                                     href={c.source_url || "/learning"}
-                                    className="rounded-lg border border-slate-200 bg-white p-2.5 text-[11px] hover:border-sky-500 transition dark:border-navy-800 dark:bg-navy-900"
+                                    className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[12px] hover:border-[#4F46E5] dark:border-slate-800 dark:bg-slate-800/50"
                                   >
-                                    <div className="flex items-center justify-between gap-2 font-semibold">
-                                      <span className="truncate text-sky-500">
+                                    <div className="flex items-center justify-between gap-2 font-semibold text-[#4F46E5] dark:text-indigo-300">
+                                      <span className="truncate">
                                         [{c.index ?? idx + 1}] {c.heading}
                                       </span>
-                                      <span className="font-mono text-[10px] text-slate-400 shrink-0">
+                                      <span className="font-mono text-[11px] text-[#64748B]">
                                         {(c.similarity * 100).toFixed(0)}%
                                       </span>
                                     </div>
-                                    <div className="truncate text-[10px] text-slate-400">
-                                      {c.source_title} • {c.source_path}
-                                    </div>
-                                    <div className="mt-1 line-clamp-2 text-[10px] text-slate-500 dark:text-slate-400">
-                                      {c.excerpt}
-                                    </div>
+                                    <div className="truncate text-[11px] text-[#64748B]">{c.source_title}</div>
                                   </a>
                                 ))}
                               </div>
-                            </div>
+                            </details>
                           )}
                         </div>
                       )}
                     </div>
-                  </div>
-                );
-              })
-            )}
-            {loading && (
-              <div className="flex items-center gap-3 text-xs text-slate-400">
-                <span className="animate-pulse">Embedding question, searching FAISS index & generating response...</span>
-                <button
-                  type="button"
-                  onClick={stopGeneration}
-                  className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 px-2 py-0.5 text-rose-400"
-                >
-                  <Square className="h-3 w-3 fill-current" /> Stop
-                </button>
-              </div>
-            )}
+                  );
+                })
+              )}
+
+              {loading && (
+                <div className="flex items-center gap-3 text-[13px] text-[#64748B]">
+                  <span className="animate-pulse">Searching course materials & writing response...</span>
+                  <button
+                    type="button"
+                    onClick={stopGeneration}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#DC2626]/40 px-2.5 py-1 text-[12px] font-medium text-[#DC2626]"
+                  >
+                    <Square className="h-3 w-3 fill-current" /> Stop
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendMessage();
-            }}
-            className="flex items-center gap-2 border-t border-slate-200 p-3 dark:border-navy-800"
-          >
-            {messages.length > 0 && (
-              <button
-                type="button"
-                onClick={handleRetryLast}
-                disabled={loading}
-                title="Regenerate last answer"
-                className="rounded-xl border border-slate-300 p-2.5 text-slate-500 hover:bg-slate-100 dark:border-navy-700 dark:hover:bg-navy-800"
-              >
-                <RefreshCw className="h-4 w-4" />
-              </button>
-            )}
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask anything about qubits, gates, superposition, entanglement, or Qiskit..."
-              className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm dark:border-navy-700 dark:bg-navy-950"
-            />
-            <button
-              type="submit"
-              disabled={loading || !input.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-sky-500 disabled:opacity-50"
+          {/* Clean Single-Bar Composer */}
+          <div className="border-t border-[#E2E8F0] bg-[#FFFFFF] px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                sendMessage();
+              }}
+              className="mx-auto flex max-w-3xl items-center gap-2"
             >
-              <Send className="h-4 w-4" /> Send
-            </button>
-          </form>
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleRetryLast}
+                  disabled={loading}
+                  title="Regenerate last answer"
+                  className="rounded-lg border border-[#E2E8F0] p-2.5 text-[#64748B] hover:bg-slate-50 dark:border-slate-700"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                </button>
+              )}
+
+              <select
+                aria-label="Explanation style"
+                value={mode}
+                onChange={(e) => setMode(e.target.value as ModeId)}
+                className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2.5 text-[13px] font-medium text-[#0F172A] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                {MODES.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask a question about quantum computing..."
+                className="flex-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-[15px] text-[#0F172A] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+
+              <button
+                type="submit"
+                disabled={loading || !input.trim()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#4F46E5] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              >
+                <Send className="h-4 w-4" />
+                <span className="hidden sm:inline">Send</span>
+              </button>
+            </form>
+          </div>
         </section>
       </div>
     </AppShell>
@@ -549,7 +590,7 @@ function TutorWorkspace() {
 
 export default function TutorPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm">Loading AI Quantum Tutor...</div>}>
+    <Suspense fallback={<div className="p-8 text-center text-[14px] text-[#64748B]">Loading AI Tutor...</div>}>
       <TutorWorkspace />
     </Suspense>
   );

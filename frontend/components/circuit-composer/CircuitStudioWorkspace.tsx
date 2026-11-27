@@ -122,6 +122,7 @@ export function CircuitStudioWorkspace({
   const [simulation, setSimulation] = useState<SimulationResponse | null>(null);
   const [simLoading, setSimLoading] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [studioMode, setStudioMode] = useState<"beginner" | "advanced">("beginner");
 
   // Step-through execution animation state
   const [stepMode, setStepMode] = useState(false);
@@ -683,14 +684,40 @@ export function CircuitStudioWorkspace({
 
   return (
     <div
-      className={`flex flex-col border border-slate-200 bg-white dark:border-navy-800 dark:bg-navy-950 ${
-        fullscreen ? "fixed inset-0 z-50" : "rounded-2xl overflow-hidden shadow-xl min-h-[760px]"
+      className={`flex flex-col border border-[#E2E8F0] bg-[#FFFFFF] dark:border-slate-800 dark:bg-slate-900 ${
+        fullscreen ? "fixed inset-0 z-50" : "rounded-xl overflow-hidden min-h-[740px]"
       }`}
     >
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 dark:border-navy-800 dark:bg-navy-900">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {mode === "studio" && (
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Beginner / Advanced Mode Toggle */}
+          <div className="flex items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 dark:border-slate-700 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => setStudioMode("beginner")}
+              className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                studioMode === "beginner"
+                  ? "bg-[#4F46E5] text-white"
+                  : "text-[#64748B] hover:text-[#0F172A] dark:text-slate-300"
+              }`}
+            >
+              Beginner
+            </button>
+            <button
+              type="button"
+              onClick={() => setStudioMode("advanced")}
+              className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                studioMode === "advanced"
+                  ? "bg-[#4F46E5] text-white"
+                  : "text-[#64748B] hover:text-[#0F172A] dark:text-slate-300"
+              }`}
+            >
+              Advanced
+            </button>
+          </div>
+
+          {mode === "studio" && studioMode === "advanced" && (
             <>
               <button
                 type="button"
@@ -699,96 +726,103 @@ export function CircuitStudioWorkspace({
                   setSelectedOpId(null);
                 }}
                 title="New empty circuit"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100 dark:border-navy-700 dark:hover:bg-navy-800"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
               >
                 <FilePlus2 className="h-3.5 w-3.5" /> New
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (!user) {
-                    setStatusMessage("Please sign in to save circuits.");
-                    return;
-                  }
-                  setSaveName(circuit.name || "My Quantum Circuit");
-                  setSaveDesc(circuit.description || "");
-                  setShowSaveModal(true);
-                }}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100 dark:border-navy-700 dark:hover:bg-navy-800"
-              >
-                <Save className="h-3.5 w-3.5" /> Save
-              </button>
-              <button
-                type="button"
                 onClick={handleOpenSavedModal}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100 dark:border-navy-700 dark:hover:bg-navy-800"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
               >
                 <FolderOpen className="h-3.5 w-3.5" /> Open
               </button>
             </>
           )}
 
-          <div className="mx-0.5 h-5 w-px bg-slate-200 dark:bg-navy-700" />
+          {mode === "studio" && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!user) {
+                  setStatusMessage("Please sign in to save circuits.");
+                  return;
+                }
+                setSaveName(circuit.name || "My Quantum Circuit");
+                setSaveDesc(circuit.description || "");
+                setShowSaveModal(true);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+            >
+              <Save className="h-3.5 w-3.5" /> Save
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={handleUndo}
-            disabled={!historyPast.length}
-            title="Undo (Ctrl+Z)"
-            className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-navy-800"
-          >
-            <Undo2 className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={handleRedo}
-            disabled={!historyFuture.length}
-            title="Redo (Ctrl+Y)"
-            className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-navy-800"
-          >
-            <Redo2 className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              commitCircuit({ ...circuit, operations: [] });
-              setSelectedOpId(null);
-            }}
-            title="Clear all gates"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-medium hover:bg-rose-500/10 hover:text-rose-500 dark:border-navy-700"
-          >
-            <Trash2 className="h-3.5 w-3.5" /> Clear
-          </button>
+          {studioMode === "advanced" && (
+            <>
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={!historyPast.length}
+                title="Undo (Ctrl+Z)"
+                className="rounded-lg p-1.5 text-[#64748B] hover:bg-slate-100 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <Undo2 className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleRedo}
+                disabled={!historyFuture.length}
+                title="Redo (Ctrl+Y)"
+                className="rounded-lg p-1.5 text-[#64748B] hover:bg-slate-100 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <Redo2 className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  commitCircuit({ ...circuit, operations: [] });
+                  setSelectedOpId(null);
+                }}
+                title="Clear all gates"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2 py-1.5 text-xs font-medium hover:bg-red-50 hover:text-[#DC2626] dark:border-slate-700"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Clear
+              </button>
+            </>
+          )}
+
           <button
             type="button"
             onClick={() => {
               commitCircuit(initialCircuit || DEFAULT_CIRCUIT);
               setSelectedOpId(null);
             }}
-            title="Reset to starter circuit"
-            className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-navy-800"
+            title="Reset circuit"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            <RotateCcw className="h-4 w-4" />
+            <RotateCcw className="h-3.5 w-3.5" /> Reset
           </button>
 
           {!lockedQubits && (
             <>
-              <div className="mx-0.5 h-5 w-px bg-slate-200 dark:bg-navy-700" />
-              <button
-                type="button"
-                onClick={handleRemoveQubit}
-                disabled={circuit.num_qubits <= 1}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-medium hover:bg-slate-100 disabled:opacity-40 dark:border-navy-700 dark:hover:bg-navy-800"
-              >
-                - Qubit
-              </button>
+              {studioMode === "advanced" && (
+                <button
+                  type="button"
+                  onClick={handleRemoveQubit}
+                  disabled={circuit.num_qubits <= 1}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2 py-1.5 text-xs font-medium hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+                >
+                  - Qubit
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleAddQubit}
                 disabled={circuit.num_qubits >= 8}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-medium hover:bg-slate-100 disabled:opacity-40 dark:border-navy-700 dark:hover:bg-navy-800"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
               >
-                <Plus className="h-3.5 w-3.5" /> Qubit
+                <Plus className="h-3.5 w-3.5" /> Add Qubit
               </button>
             </>
           )}
@@ -805,14 +839,14 @@ export function CircuitStudioWorkspace({
                 }
                 e.target.value = "";
               }}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium dark:border-navy-700 dark:bg-navy-850"
+              className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-800"
             >
               <option value="" disabled>
-                Load Example ({examples.length})...
+                Examples ({examples.length})
               </option>
               {examples.map((ex) => (
                 <option key={ex.slug} value={ex.slug}>
-                  {ex.title} ({ex.category})
+                  {ex.title}
                 </option>
               ))}
             </select>
@@ -821,65 +855,69 @@ export function CircuitStudioWorkspace({
 
         {/* Simulation Controls */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 text-xs">
-            <span className="text-slate-500 dark:text-slate-400">Shots:</span>
-            <select
-              aria-label="Simulation shots"
-              value={shots}
-              onChange={(e) => setShots(Number(e.target.value))}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-xs dark:border-navy-700 dark:bg-navy-850"
-            >
-              {SHOT_PRESETS.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
+          {studioMode === "advanced" && (
+            <>
+              <div className="flex items-center gap-1 text-xs">
+                <span className="text-[#64748B]">Shots:</span>
+                <select
+                  aria-label="Simulation shots"
+                  value={shots}
+                  onChange={(e) => setShots(Number(e.target.value))}
+                  className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 font-mono text-xs dark:border-slate-700 dark:bg-slate-800"
+                >
+                  {SHOT_PRESETS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div className="flex items-center gap-1 text-xs">
-            <span className="text-slate-500 dark:text-slate-400">Seed:</span>
-            <input
-              type="number"
-              value={seedInput}
-              onChange={(e) => setSeedInput(e.target.value)}
-              placeholder="Auto"
-              className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-xs dark:border-navy-700 dark:bg-navy-850"
-            />
-          </div>
+              <div className="flex items-center gap-1 text-xs">
+                <span className="text-[#64748B]">Seed:</span>
+                <input
+                  type="number"
+                  value={seedInput}
+                  onChange={(e) => setSeedInput(e.target.value)}
+                  placeholder="Auto"
+                  className="w-16 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 font-mono text-xs dark:border-slate-700 dark:bg-slate-800"
+                />
+              </div>
 
-          <label className="flex items-center gap-1.5 text-xs cursor-pointer text-slate-600 dark:text-slate-300">
-            <input
-              type="checkbox"
-              checked={autoSim}
-              onChange={(e) => setAutoSim(e.target.checked)}
-              className="rounded"
-            />
-            Auto-Sim
-          </label>
+              <label className="flex items-center gap-1.5 text-xs cursor-pointer text-[#64748B] dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={autoSim}
+                  onChange={(e) => setAutoSim(e.target.checked)}
+                  className="rounded accent-[#4F46E5]"
+                />
+                Auto-Run
+              </label>
+            </>
+          )}
 
           <button
             type="button"
             onClick={handleToggleStepMode}
             disabled={stepLoading}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
               stepMode
-                ? "border-cyan-500 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-navy-700 dark:bg-navy-850 dark:text-slate-200 dark:hover:bg-navy-800"
+                ? "border-[#4F46E5] bg-[#EEF2FF] text-[#4F46E5] dark:bg-indigo-500/20 dark:text-indigo-300"
+                : "border-[#E2E8F0] bg-[#FFFFFF] text-[#0F172A] hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             }`}
           >
             <StepForward className="h-3.5 w-3.5" />
-            {stepLoading ? "Tracing..." : stepMode ? "Exit Step View" : "Step-Through"}
+            {stepLoading ? "Tracing..." : stepMode ? "Exit Steps" : "Step Through"}
           </button>
 
           <button
             type="button"
             onClick={() => runSimulation(circuit, Boolean(user))}
             disabled={simLoading}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-1.5 text-xs font-bold text-white shadow hover:bg-sky-500 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#4F46E5] px-4 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
           >
             <Play className="h-3.5 w-3.5 fill-current" />
-            {simLoading ? "Running..." : "Run Simulation"}
+            {simLoading ? "Running..." : "Run"}
           </button>
 
           {mode === "challenge" && onSubmitChallenge && (
@@ -887,35 +925,39 @@ export function CircuitStudioWorkspace({
               type="button"
               onClick={() => onSubmitChallenge(circuit)}
               disabled={challengeSubmitting}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-cyan-600 px-3.5 py-1.5 text-xs font-bold text-white shadow hover:opacity-95 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#16A34A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-60"
             >
               <Check className="h-3.5 w-3.5" />
-              {challengeSubmitting ? "Evaluating..." : "Submit Solution"}
+              {challengeSubmitting ? "Checking..." : "Submit Solution"}
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => setShowImportModal(true)}
-            title="Import JSON circuit"
-            className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-100 dark:border-navy-700 dark:text-slate-300 dark:hover:bg-navy-800"
-          >
-            <Upload className="h-3.5 w-3.5" />
-          </button>
+          {studioMode === "advanced" && (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowImportModal(true)}
+                title="Import JSON circuit"
+                className="rounded-lg border border-[#E2E8F0] p-1.5 text-[#64748B] hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+              >
+                <Upload className="h-3.5 w-3.5" />
+              </button>
 
-          <button
-            type="button"
-            onClick={() => setFullscreen((f) => !f)}
-            title={fullscreen ? "Exit fullscreen" : "Fullscreen studio"}
-            className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-100 dark:border-navy-700 dark:text-slate-300 dark:hover:bg-navy-800"
-          >
-            {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-          </button>
+              <button
+                type="button"
+                onClick={() => setFullscreen((f) => !f)}
+                title={fullscreen ? "Exit fullscreen" : "Fullscreen studio"}
+                className="rounded-lg border border-[#E2E8F0] p-1.5 text-[#64748B] hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+              >
+                {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
       {statusMessage && (
-        <div className="flex items-center justify-between border-b border-sky-500/30 bg-sky-500/10 px-4 py-1.5 text-xs text-sky-700 dark:text-sky-200">
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#EEF2FF] px-4 py-1.5 text-xs text-[#4F46E5] dark:border-slate-800 dark:bg-indigo-500/15 dark:text-indigo-200">
           <span>{statusMessage}</span>
           <button type="button" onClick={() => setStatusMessage(null)} className="ml-2 font-bold">
             ×
@@ -1040,6 +1082,8 @@ export function CircuitStudioWorkspace({
             }}
             collapsed={leftCollapsed}
             onToggleCollapse={() => setLeftCollapsed((c) => !c)}
+            studioMode={studioMode}
+            onSwitchToAdvanced={() => setStudioMode("advanced")}
           />
 
           <ComposerCanvas
@@ -1081,79 +1125,82 @@ export function CircuitStudioWorkspace({
             collapsed={rightCollapsed}
             onToggleCollapse={() => setRightCollapsed((c) => !c)}
             onExplainCircuit={handleExplainCircuit}
+            studioMode={studioMode}
           />
         </div>
 
         <DragOverlay>
           {activeDragGate ? (
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-sky-400 bg-sky-600 text-xs font-bold text-white shadow-2xl">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#4F46E5] bg-[#4F46E5] text-xs font-bold text-white shadow-lg">
               {GATE_MAP[activeDragGate].symbol}
             </div>
           ) : null}
         </DragOverlay>
       </DndContext>
 
-      {/* Bottom Generated Code Panel */}
-      <div className="border-t border-slate-200 bg-slate-50 dark:border-navy-800 dark:bg-navy-900">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
-          <div className="flex items-center gap-2">
-            <Code2 className="h-4 w-4 text-sky-500" />
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-              Generated Code & Export
-            </span>
-            <div className="ml-2 flex gap-1">
-              {(["qiskit", "openqasm", "json"] as const).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => {
-                    setCodeTab(tab);
-                    setBottomCollapsed(false);
-                  }}
-                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold uppercase ${
-                    codeTab === tab
-                      ? "bg-sky-600 text-white"
-                      : "text-slate-500 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-navy-800"
-                  }`}
-                >
-                  {tab === "qiskit" ? "Qiskit Python" : tab === "openqasm" ? "OpenQASM" : "JSON"}
-                </button>
-              ))}
+      {/* Bottom Generated Code Panel (shown in Advanced Mode) */}
+      {studioMode === "advanced" && (
+        <div className="border-t border-[#E2E8F0] bg-[#F8FAFC] dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+            <div className="flex items-center gap-2">
+              <Code2 className="h-4 w-4 text-[#4F46E5]" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#0F172A] dark:text-slate-200">
+                Generated Code & Export
+              </span>
+              <div className="ml-2 flex gap-1">
+                {(["qiskit", "openqasm", "json"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => {
+                      setCodeTab(tab);
+                      setBottomCollapsed(false);
+                    }}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold uppercase ${
+                      codeTab === tab
+                        ? "bg-[#4F46E5] text-white"
+                        : "text-[#64748B] hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    {tab === "qiskit" ? "Qiskit Python" : tab === "openqasm" ? "OpenQASM" : "JSON"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800"
+              >
+                {copied ? <Check className="h-3.5 w-3.5 text-[#16A34A]" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? "Copied" : "Copy"}
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadCode}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800"
+              >
+                <Download className="h-3.5 w-3.5" /> Download
+              </button>
+              <button
+                type="button"
+                onClick={() => setBottomCollapsed((b) => !b)}
+                className="rounded-lg p-1 text-[#64748B] hover:bg-slate-200 dark:hover:bg-slate-800"
+              >
+                {bottomCollapsed ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleCopyCode}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-100 dark:border-navy-700 dark:bg-navy-850 dark:hover:bg-navy-800"
-            >
-              {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? "Copied" : "Copy"}
-            </button>
-            <button
-              type="button"
-              onClick={handleDownloadCode}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-100 dark:border-navy-700 dark:bg-navy-850 dark:hover:bg-navy-800"
-            >
-              <Download className="h-3.5 w-3.5" /> Download
-            </button>
-            <button
-              type="button"
-              onClick={() => setBottomCollapsed((b) => !b)}
-              className="rounded-lg p-1 text-slate-500 hover:bg-slate-200 dark:hover:bg-navy-800"
-            >
-              {bottomCollapsed ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            </button>
-          </div>
+          {!bottomCollapsed && (
+            <div className="max-h-52 overflow-auto border-t border-[#E2E8F0] bg-[#0F172A] p-3.5 font-mono text-xs text-slate-100 dark:border-slate-800">
+              <pre className="whitespace-pre-wrap">{activeCodeText}</pre>
+            </div>
+          )}
         </div>
-
-        {!bottomCollapsed && (
-          <div className="max-h-52 overflow-auto border-t border-slate-200 bg-slate-950 p-3.5 font-mono text-xs text-cyan-200 dark:border-navy-800">
-            <pre className="whitespace-pre-wrap">{activeCodeText}</pre>
-          </div>
-        )}
-      </div>
+      )}
 
       {/* Parameter / Gate Inspector Modal */}
       {editingOp && (

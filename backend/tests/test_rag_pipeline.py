@@ -157,9 +157,13 @@ def test_tutor_distinct_answers_and_live_llm_modes(client: TestClient):
     assert len(b1["citations"]) >= 1
     assert len(b2["citations"]) >= 1
 
-    # Mode-aware check: verify live Ollama generation when local Ollama daemon is active
-    if _ollama_is_reachable() and settings.llm_provider in ("auto", "ollama"):
+    # Mode-aware check matching Gemini default (retrieval_only when no API key is present in test env)
+    if settings.llm_provider in ("gemini", "auto") and settings.is_gemini_configured:
+        assert b1["generation_mode"] == "gemini_rag"
+        assert b2["generation_mode"] == "gemini_rag"
+    elif _ollama_is_reachable() and settings.llm_provider in ("auto", "ollama"):
         assert b1["generation_mode"] == "ollama_rag"
         assert b2["generation_mode"] == "ollama_rag"
     else:
-        assert b1["generation_mode"] in ("retrieval_only", "gemini_rag")
+        assert b1["generation_mode"] == "retrieval_only"
+        assert b2["generation_mode"] == "retrieval_only"

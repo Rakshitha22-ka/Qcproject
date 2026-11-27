@@ -4,9 +4,8 @@ import React, { useState } from "react";
 import { RefreshCw, Sparkles, Zap } from "lucide-react";
 
 export function SuperpositionExperimentWidget() {
-  // Exact 1-qubit pure state amplitudes [amp0, amp1]
   const [amps, setAmps] = useState<[number, number]>([1, 0]);
-  const [stepLog, setStepLog] = useState<string>("Started at pure |0⟩ (100% chance of measuring 0).");
+  const [stepLog, setStepLog] = useState<string>("Started at |0⟩ (100% chance of measuring 0).");
   const [counts, setCounts] = useState<{ "0": number; "1": number }>({ "0": 0, "1": 0 });
   const [lastShot, setLastShot] = useState<0 | 1 | null>(null);
 
@@ -20,24 +19,24 @@ export function SuperpositionExperimentWidget() {
     setAmps([next0, next1]);
     setLastShot(null);
     if (Math.abs(next0 - s) < 0.01 && Math.abs(next1 - s) < 0.01) {
-      setStepLog("Applied Hadamard (H): qubit entered equal superposition |+⟩ = (|0⟩ + |1⟩)/√2!");
+      setStepLog("Applied H gate: your qubit is now in a 50/50 superposition!");
     } else if (Math.abs(next0 - 1) < 0.01) {
-      setStepLog("Applied second Hadamard (H): constructive interference brought the qubit back to 100% |0⟩!");
+      setStepLog("Applied H a second time: waves recombined cleanly back to 100% |0⟩!");
     } else {
-      setStepLog("Applied Hadamard (H) to rotate amplitudes between Z and X bases.");
+      setStepLog("Applied H gate to mix |0⟩ and |1⟩ amplitudes.");
     }
   };
 
   const applyX = () => {
     setAmps([amps[1], amps[0]]);
     setLastShot(null);
-    setStepLog("Applied Pauli-X: swapped |0⟩ and |1⟩ amplitudes.");
+    setStepLog("Applied X gate: swapped the |0⟩ and |1⟩ amplitudes.");
   };
 
   const applyZ = () => {
     setAmps([amps[0], -amps[1]]);
     setLastShot(null);
-    setStepLog("Applied Pauli-Z: flipped the relative phase sign of |1⟩ without changing probabilities yet!");
+    setStepLog("Applied Z gate: flipped the hidden phase sign on |1⟩ without changing odds yet.");
   };
 
   const measureShots = (n: number) => {
@@ -53,9 +52,9 @@ export function SuperpositionExperimentWidget() {
     setLastShot(latest);
     if (n === 1) {
       setAmps(latest === 0 ? [1, 0] : [0, 1]);
-      setStepLog(`Measured 1 shot: qubit collapsed to |${latest}⟩!`);
+      setStepLog(`Measured 1 shot: the qubit collapsed randomly to |${latest}⟩.`);
     } else {
-      setStepLog(`Ran ${n} repeated experiments from the prepared state and added counts to the histogram.`);
+      setStepLog(`Ran ${n} repeated measurements from this prepared state.`);
     }
   };
 
@@ -64,12 +63,14 @@ export function SuperpositionExperimentWidget() {
   const freq1 = totalShots ? (counts["1"] / totalShots) * 100 : 0;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900 space-y-4">
+    <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 dark:border-slate-800 dark:bg-slate-900 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="text-sm font-bold">Superposition & Interference Lab</h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Notice what happens when you apply H once vs. twice (H → H) or insert Z in between!
+          <h4 className="text-[16px] font-semibold text-[#0F172A] dark:text-white">
+            Superposition Interactive Experiment
+          </h4>
+          <p className="text-[13px] text-[#64748B] dark:text-slate-400">
+            Start at |0⟩, apply Hadamard (H) once to create a 50/50 mix, then measure repeatedly.
           </p>
         </div>
         <button
@@ -78,107 +79,110 @@ export function SuperpositionExperimentWidget() {
             setAmps([1, 0]);
             setCounts({ "0": 0, "1": 0 });
             setLastShot(null);
-            setStepLog("Reset to pure |0⟩.");
+            setStepLog("Reset back to |0⟩.");
           }}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs hover:bg-slate-100 dark:border-navy-700 dark:hover:bg-navy-800"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-[13px] font-medium hover:bg-slate-50 dark:border-slate-700"
         >
           <RefreshCw className="h-3.5 w-3.5" /> Reset
         </button>
       </div>
 
-      {/* Controls */}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={applyHadamard}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-cyan-500"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#4F46E5] px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-indigo-700"
         >
-          <Zap className="h-3.5 w-3.5" /> Apply H (Hadamard)
+          <Zap className="h-3.5 w-3.5" /> Apply H (Superposition)
         </button>
         <button
           type="button"
           onClick={applyX}
-          className="rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-500"
+          className="rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 text-[13px] font-semibold text-[#0F172A] hover:border-[#4F46E5] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
         >
-          Apply X (Bit Flip)
+          Apply X (Flip)
         </button>
         <button
           type="button"
           onClick={applyZ}
-          className="rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-500"
+          className="rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 text-[13px] font-semibold text-[#0F172A] hover:border-[#4F46E5] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
         >
-          Apply Z (Phase Flip)
+          Apply Z (Phase)
         </button>
         <button
           type="button"
           onClick={() => measureShots(1)}
-          className="inline-flex items-center gap-1 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-bold text-rose-400 hover:bg-rose-500/20"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-[13px] font-semibold text-[#4F46E5] hover:border-[#4F46E5] dark:border-slate-700 dark:bg-slate-800"
         >
           <Sparkles className="h-3.5 w-3.5" /> Measure 1 Shot
         </button>
         <button
           type="button"
           onClick={() => measureShots(100)}
-          className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-bold text-emerald-400 hover:bg-emerald-500/20"
+          className="rounded-lg border border-[#16A34A]/40 bg-[#16A34A]/10 px-3.5 py-2 text-[13px] font-semibold text-[#16A34A] hover:bg-[#16A34A]/15"
         >
-          Sample 100 Shots
+          Measure 100 Shots
         </button>
       </div>
 
-      <div className="rounded-xl border border-sky-500/25 bg-sky-500/5 px-3.5 py-2 text-xs text-sky-700 dark:text-sky-200">
+      <div className="rounded-lg border border-[#E2E8F0] bg-[#EEF2FF]/70 px-3.5 py-2.5 text-[14px] text-[#0F172A] dark:border-slate-700 dark:bg-indigo-500/10 dark:text-slate-200">
         {stepLog}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-navy-800 dark:bg-navy-950 space-y-2.5 text-xs">
+      <div className="grid gap-4 md:grid-cols-2 text-[13px]">
+        <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-slate-800 dark:bg-slate-800/50 space-y-2.5">
           <div className="flex justify-between">
-            <span className="font-bold">Theoretical State</span>
-            <span className="font-mono text-sky-500">
-              {amps[0].toFixed(3)}|0⟩ {amps[1] >= 0 ? "+" : "-"} {Math.abs(amps[1]).toFixed(3)}|1⟩
+            <span className="font-semibold text-[#0F172A] dark:text-white">Theoretical Odds</span>
+            <span className="font-mono text-[#64748B]">
+              {amps[0].toFixed(2)}|0⟩ {amps[1] >= 0 ? "+" : "-"} {Math.abs(amps[1]).toFixed(2)}|1⟩
             </span>
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <span className="w-8 font-mono">|0⟩</span>
-              <div className="h-3 flex-1 rounded-full bg-slate-200 dark:bg-navy-800 overflow-hidden">
-                <div className="h-full bg-sky-500 transition-all" style={{ width: `${p0 * 100}%` }} />
+              <div className="h-2.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div className="h-full bg-[#4F46E5] transition-all" style={{ width: `${p0 * 100}%` }} />
               </div>
-              <span className="w-12 text-right font-mono">{(p0 * 100).toFixed(1)}%</span>
+              <span className="w-12 text-right font-mono">{(p0 * 100).toFixed(0)}%</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-8 font-mono">|1⟩</span>
-              <div className="h-3 flex-1 rounded-full bg-slate-200 dark:bg-navy-800 overflow-hidden">
-                <div className="h-full bg-violet-500 transition-all" style={{ width: `${p1 * 100}%` }} />
+              <div className="h-2.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div className="h-full bg-[#16A34A] transition-all" style={{ width: `${p1 * 100}%` }} />
               </div>
-              <span className="w-12 text-right font-mono">{(p1 * 100).toFixed(1)}%</span>
+              <span className="w-12 text-right font-mono">{(p1 * 100).toFixed(0)}%</span>
             </div>
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-navy-800 dark:bg-navy-950 space-y-2.5 text-xs">
+        <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-slate-800 dark:bg-slate-800/50 space-y-2.5">
           <div className="flex justify-between">
-            <span className="font-bold">Measured Histogram</span>
-            <span className="font-mono text-slate-400">{totalShots} shots</span>
+            <span className="font-semibold text-[#0F172A] dark:text-white">Measured Counts</span>
+            <span className="font-mono text-[#64748B]">{totalShots} shots</span>
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <span className="w-8 font-mono">0</span>
-              <div className="h-3 flex-1 rounded-full bg-slate-200 dark:bg-navy-800 overflow-hidden">
-                <div className="h-full bg-cyan-400 transition-all" style={{ width: `${freq0}%` }} />
+              <div className="h-2.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div className="h-full bg-[#4F46E5] transition-all" style={{ width: `${freq0}%` }} />
               </div>
-              <span className="w-16 text-right font-mono">{counts["0"]} ({freq0.toFixed(0)}%)</span>
+              <span className="w-16 text-right font-mono">
+                {counts["0"]} ({freq0.toFixed(0)}%)
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-8 font-mono">1</span>
-              <div className="h-3 flex-1 rounded-full bg-slate-200 dark:bg-navy-800 overflow-hidden">
-                <div className="h-full bg-emerald-400 transition-all" style={{ width: `${freq1}%` }} />
+              <div className="h-2.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div className="h-full bg-[#16A34A] transition-all" style={{ width: `${freq1}%` }} />
               </div>
-              <span className="w-16 text-right font-mono">{counts["1"]} ({freq1.toFixed(0)}%)</span>
+              <span className="w-16 text-right font-mono">
+                {counts["1"]} ({freq1.toFixed(0)}%)
+              </span>
             </div>
           </div>
           {lastShot !== null && (
-            <div className="text-[11px] font-semibold text-emerald-400">
-              Latest single measurement: {lastShot}
+            <div className="text-[12px] font-semibold text-[#16A34A]">
+              Latest measurement outcome: |{lastShot}⟩
             </div>
           )}
         </div>

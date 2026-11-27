@@ -51,23 +51,25 @@ export default function SavedCircuitsPage() {
 
   return (
     <AppShell
-      title="Saved Circuits"
-      subtitle="Manage, favorite, inspect Qiskit code, and reopen your quantum circuits"
+      title="Circuit Studio"
+      subtitle="Manage and reopen your saved quantum circuits"
       actions={
-        <Link
-          href="/studio"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-500"
-        >
-          <Atom className="h-4 w-4" /> New Circuit
-        </Link>
+        <div className="flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-1 dark:border-slate-700 dark:bg-slate-800">
+          <Link href="/studio" className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium text-[#64748B] hover:text-[#0F172A] dark:text-slate-300">
+            <Atom className="h-3.5 w-3.5" /> Circuit Editor
+          </Link>
+          <Link href="/circuits" className="inline-flex items-center gap-1.5 rounded-md bg-[#4F46E5] px-3 py-1.5 text-[13px] font-semibold text-white">
+            <FolderKanban className="h-3.5 w-3.5" /> Saved Circuits
+          </Link>
+        </div>
       }
     >
       {!authLoading && !user ? (
-        <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-navy-800 dark:bg-navy-900">
-          <FolderKanban className="mx-auto h-10 w-10 text-sky-500" />
-          <h2 className="mt-3 text-lg font-bold">Sign In to View Saved Circuits</h2>
-          <p className="mt-1 text-xs text-slate-500">Your personal quantum circuit library is saved to your account.</p>
-          <Link href="/login" className="mt-4 inline-flex rounded-xl bg-sky-600 px-5 py-2 text-xs font-semibold text-white">
+        <div className="mx-auto max-w-lg rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center dark:border-slate-800 dark:bg-slate-900">
+          <FolderKanban className="mx-auto h-10 w-10 text-[#4F46E5]" />
+          <h2 className="mt-3 text-[20px] font-semibold">Sign In to View Saved Circuits</h2>
+          <p className="mt-1 text-[14px] text-[#64748B]">Your saved circuits are stored cleanly under your account.</p>
+          <Link href="/login" className="mt-4 inline-flex rounded-lg bg-[#4F46E5] px-5 py-2.5 text-[14px] font-semibold text-white">
             Sign In
           </Link>
         </div>
@@ -77,57 +79,59 @@ export default function SavedCircuitsPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search saved circuits by name or description..."
-            className="w-full max-w-md rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-navy-700 dark:bg-navy-900"
+            placeholder="Search saved circuits..."
+            className="w-full max-w-md rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 text-[14px] dark:border-slate-700 dark:bg-slate-900"
           />
 
           {loading ? (
-            <div className="py-10 text-center text-sm text-slate-500">Loading circuits...</div>
+            <div className="py-10 text-center text-[15px] text-[#64748B]">Loading circuits...</div>
           ) : filtered.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-navy-800 dark:bg-navy-900">
-              No saved circuits match your filter. Open Circuit Studio to build and save one!
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-10 text-center text-[15px] text-[#64748B] dark:border-slate-800 dark:bg-slate-900">
+              No saved circuits yet. Build one in Circuit Studio!
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {filtered.map((c) => (
                 <div
                   key={c.id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 dark:border-navy-800 dark:bg-navy-900"
+                  className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 dark:border-slate-800 dark:bg-slate-900"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-base font-bold truncate">{c.name}</h3>
+                      <h3 className="text-[16px] font-semibold truncate">{c.name}</h3>
                       <button
                         type="button"
                         onClick={() => toggleFavorite(c)}
                         title="Toggle favorite"
-                        className="p-1 text-slate-400 hover:text-amber-400"
+                        className="p-1 text-[#64748B] hover:text-amber-500"
                       >
                         <Star className={`h-4 w-4 ${c.is_favorite ? "fill-amber-400 text-amber-400" : ""}`} />
                       </button>
                     </div>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                    <p className="mt-1 text-[13px] text-[#64748B] line-clamp-2">
                       {c.description || "No description"}
                     </p>
-                    <div className="mt-3 flex gap-2 text-[11px] font-mono">
-                      <span className="rounded bg-sky-500/15 px-2 py-0.5 text-sky-400">{c.num_qubits} qubits</span>
-                      <span className="rounded bg-slate-100 px-2 py-0.5 dark:bg-navy-800">
-                        {c.circuit.operations.length} ops
+                    <div className="mt-3 flex gap-2 text-[12px] font-mono">
+                      <span className="rounded bg-[#EEF2FF] px-2 py-0.5 text-[#4F46E5] dark:bg-indigo-500/20 dark:text-indigo-300">
+                        {c.num_qubits} qubits
+                      </span>
+                      <span className="rounded bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-0.5 text-[#64748B] dark:border-slate-700 dark:bg-slate-800">
+                        {c.circuit.operations.length} gates
                       </span>
                     </div>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 dark:border-navy-800">
+                  <div className="mt-4 flex items-center justify-between border-t border-[#E2E8F0] pt-3 dark:border-slate-800">
                     <Link
                       href={`/studio?circuitId=${c.id}`}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-500"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#4F46E5] px-3.5 py-1.5 text-[13px] font-semibold text-white hover:bg-indigo-700"
                     >
                       <Play className="h-3.5 w-3.5" /> Open in Studio
                     </Link>
                     <button
                       type="button"
                       onClick={() => handleDelete(c.id)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/10 hover:text-rose-500"
+                      className="rounded-lg p-1.5 text-[#64748B] hover:bg-red-50 hover:text-[#DC2626]"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
